@@ -116,8 +116,9 @@ and unsaved edits. Quitting with `:qa` closes the panel. Closing the space
 quits the editor as soon as its buffers are saved. If edits are pending, Herdr
 shows a notice that opens the editor so you can save or discard them. Click
 the red count beside **Neovim** or choose **Recover Neovim editors** from the
-command palette (`Ctrl+Shift+P`) to reopen it later. Neovim and `hc` must be on
-the core's `PATH` on each editing host.
+command palette (`Ctrl+Shift+P`) to reopen it later. Each editing host needs
+Neovim on the core's `PATH`. The cleanup watcher finds `hc` on Neovim's
+`PATH` or at `~/.local/bin/hc`.
 
 | Key or action | Result |
 | --- | --- |

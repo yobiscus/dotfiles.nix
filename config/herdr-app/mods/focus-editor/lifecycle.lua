@@ -5,7 +5,11 @@ return function(space_id)
     return 1
   end
   local terminal = assert(vim.env.HC_TERMINAL_ID, "Missing herdr-core terminal ID")
-  assert(vim.fn.executable("hc") == 1, "hc must be on the editor's PATH")
+  local hc = vim.fn.exepath("hc")
+  if hc == "" then
+    hc = vim.fn.expand("~/.local/bin/hc")
+  end
+  assert(vim.fn.executable(hc) == 1, "Could not find hc on the editor's PATH or in ~/.local/bin")
   vim.g.focus_editor_space = space_id
 
   local request = vim.json.encode({
@@ -21,7 +25,7 @@ return function(space_id)
       return
     end
     marked = value
-    vim.system({ "hc", "label", terminal, "focus.editor.closed=" .. (value and "unsaved" or "") },
+    vim.system({ hc, "label", terminal, "focus.editor.closed=" .. (value and "unsaved" or "") },
       { timeout = 3000 }, vim.schedule_wrap(function(result)
         if result.code ~= 0 then
           marked = not value
@@ -50,7 +54,7 @@ return function(space_id)
   end
 
   local function tick()
-    vim.system({ "hc", "connect" }, { stdin = request, text = true, timeout = 3000 }, vim.schedule_wrap(function(result)
+    vim.system({ hc, "connect" }, { stdin = request, text = true, timeout = 3000 }, vim.schedule_wrap(function(result)
       local exists = space_exists(result)
       if exists == false then
         missing = missing + 1
