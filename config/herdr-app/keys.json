@@ -107,7 +107,7 @@
   "layout:focus": {
     "alt-e": "focus-editor.toggle",
     "alt-o": "focus-editor.pick",
-    "alt-shift-e": "focus-editor.files",
+    "alt-shift-e": "layout.toggle:panel",
     "ctrl-h": "focus-editor.left",
     "ctrl-l": "focus-editor.right",
     "ctrl-left": "focus-editor.arrow-left",
@@ -121,6 +121,7 @@
     "ctrl-shift-k": "focus.search",
     "ctrl-space w": "focus.search",
     "ctrl-space g": "focus-editor.lazygit",
+    "ctrl-space f": "layout.toggle:panel",
     "ctrl-space /": "focus.search-all",
     "ctrl-space e": "focus.note",
     "ctrl-space u": "focus.undo",

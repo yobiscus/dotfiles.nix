@@ -1,8 +1,6 @@
 import { appHome, exec, focused, hc, layout, notify, panes, run, setShared, shared, spaces, terminals, writeTextFile, readTextFile } from "herdr";
 import { closedLabel } from "./recovery.js";
 
-export const panel = "panel";
-export const panelStack = "panel-body";
 export const editorPanel = "focus-editor";
 export const editorStack = "focus-editor-body";
 export const editorSource = "focus-editor-source";

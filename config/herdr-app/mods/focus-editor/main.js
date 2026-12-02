@@ -3,7 +3,7 @@ import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { checking, closeOverlay, focused, hc, layout, nextCommand, openOverlay, panes, props, run, theme, window } from "herdr";
 import {
   activeSpace, context, currentSpace, editorFor, editorPanel, editorPreview, editorSource, editorStack,
-  editorVisible, findNode, hide, mount, openFile, panel, panelStack, reconcileEditors, rememberedEditor, rememberEditor,
+  editorVisible, findNode, hide, mount, openFile, reconcileEditors, rememberedEditor, rememberEditor,
   report, requestPreview, resolveFile, show, toggle,
 } from "./editor.js";
 import { Picker } from "./picker.js";
@@ -58,10 +58,6 @@ export default class SpaceEditor extends View {
     if (command === "toggle") return toggle();
     if (command === "hide") return hide();
     if (command === "left" || command === "right" || command.startsWith("arrow-")) return this.navigate(command);
-    if (command === "files") {
-      run("layout.select", { stack: panelStack, child: "files" });
-      return run("layout.show", { id: panel });
-    }
     if (command === "pick") {
       const at = context();
       if (at) openOverlay({ mod: "focus-editor", kind: "dialog", width: 690, height: 450, props: { mode: "picker", at } });

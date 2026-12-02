@@ -124,7 +124,7 @@ Neovim on the core's `PATH`. The cleanup watcher finds `hc` on Neovim's
 | --- | --- |
 | `Alt+E` or **Neovim** beside **Files** | Show or hide the space's editor |
 | `Alt+O` | Open the file picker for the focused tab |
-| `Alt+Shift+E` | Show Files at the far right |
+| `Ctrl+Space`, then `f` or `Alt+Shift+E` | Toggle Files at the far right |
 | `Ctrl+Space`, then `g` or **Lazygit** | Toggle the floating Lazygit pane |
 | `Ctrl+Right` or `Ctrl+L` | Move right toward the editor |
 | `Ctrl+Left` or `Ctrl+H` | Move left from the editor back to the workspace pane |
