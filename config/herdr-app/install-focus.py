@@ -154,13 +154,16 @@ replace_text(layout_target, json.dumps(layout, indent=2, ensure_ascii=False) + "
 shutil.copytree(source / "mods/focus/icons", target / "focus-icons", dirs_exist_ok=True)
 
 # Home Manager already links this user's keys to the checkout. For a regular
-# config file, merge only the new layout's bindings and preserve every other key.
+# config file, merge the Focus bindings and keep unrelated custom shortcuts.
 keys_file = target / "keys.json"
 source_keys = source / "keys.json"
 if not keys_file.exists() or not keys_file.samefile(source_keys):
     keys = json.loads(keys_file.read_text()) if keys_file.exists() else json.loads(source_keys.read_text())
     source_bindings = json.loads(source_keys.read_text())
     keys["layout:focus"] = source_bindings["layout:focus"]
+    for key, action in source_bindings["mod:frame-settings"].items():
+        if keys.get("global", {}).get(key) == "app.settings":
+            keys.setdefault("mod:frame-settings", {}).setdefault(key, action)
     for key in ("ctrl-left", "ctrl-right"):
         terminal = keys.get("terminal", {})
         word_motion = source_bindings["global"][key]

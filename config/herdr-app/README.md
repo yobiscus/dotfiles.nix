@@ -175,7 +175,7 @@ effective keymap, including inherited defaults and personal overrides.
 | `Ctrl+Space`, then `x` or `Shift+x` | Close pane or tab |
 | `Ctrl+Space`, then `z` | Toggle pane zoom |
 | `Ctrl+Space`, then `b` | Toggle sidebar |
-| `Ctrl+Space`, then `s` | Settings |
+| `Ctrl+Space`, then `s` or `Ctrl+,` | Toggle Settings |
 | `Ctrl+Space`, then `w` | Space/tab picker or Focus search |
 | `Ctrl+Space`, then `Shift+w` or `Shift+t` | Rename workspace or tab |
 | `Ctrl+Space`, then `Shift+d` | Close workspace |

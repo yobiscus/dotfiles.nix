@@ -104,6 +104,10 @@
     "ctrl-insert": "terminal.copy",
     "shift-insert": "terminal.paste"
   },
+  "mod:frame-settings": {
+    "ctrl-,": "overlay.close",
+    "ctrl-space s": "overlay.close"
+  },
   "layout:focus": {
     "alt-e": "focus-editor.toggle",
     "alt-o": "focus-editor.pick",
