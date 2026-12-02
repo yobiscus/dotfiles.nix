@@ -70,6 +70,8 @@
     "ctrl-j": "pane.go:down",
     "ctrl-k": "pane.go:up",
     "ctrl-l": "pane.go:right",
+    "ctrl-left": "send:\u001bb",
+    "ctrl-right": "send:\u001bf",
     "ctrl-space [": "mod.open:scroll-mode",
     "ctrl-space v": "pane.split:right",
     "ctrl-space -": "pane.split:down",
@@ -95,8 +97,6 @@
   },
   "terminal": {
     "ctrl-backspace": "send:\u0017",
-    "ctrl-left": "send:\u001bb",
-    "ctrl-right": "send:\u001bf",
     "ctrl-shift-c": "terminal.copy",
     "ctrl-shift-v": "terminal.paste",
     "ctrl-shift-f": "terminal.search",
@@ -105,6 +105,13 @@
     "shift-insert": "terminal.paste"
   },
   "layout:focus": {
+    "alt-e": "focus-editor.toggle",
+    "alt-o": "focus-editor.pick",
+    "alt-shift-e": "focus-editor.files",
+    "ctrl-h": "focus-editor.left",
+    "ctrl-l": "focus-editor.right",
+    "ctrl-left": "focus-editor.arrow-left",
+    "ctrl-right": "focus-editor.arrow-right",
     "alt-down": "focus.space-next",
     "alt-up": "focus.space-prev",
     "alt-j": "focus.space-next",

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import vm from "node:vm";
-import { readFileSync, mkdtempSync, writeFileSync, rmSync, lstatSync, realpathSync, readdirSync } from "node:fs";
+import { cpSync, lutimesSync, mkdirSync, readFileSync, mkdtempSync, writeFileSync, rmSync, lstatSync, realpathSync, readdirSync, statSync, symlinkSync, utimesSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -556,6 +556,13 @@ test("installation keeps module imports together and SVGs inside the app's asset
   const home = mkdtempSync(path.join(os.tmpdir(), "focus-install-"));
   try {
     const installer = path.resolve(root, "../../install-focus.py");
+    mkdirSync(path.join(home, "mods/files"), { recursive: true });
+    mkdirSync(path.join(home, "mods/tabs"), { recursive: true });
+    mkdirSync(path.join(home, "data/tabs"), { recursive: true });
+    writeFileSync(path.join(home, "mods/files/main.js"), 'import { panes, focused, exec } from "herdr";');
+    writeFileSync(path.join(home, "mods/tabs/main.js"), '      .when(enabled.includes("files"), el => el)');
+    const oldStore = '{"panels":"{\"space\":\"files\"}"}';
+    writeFileSync(path.join(home, "data/tabs/store.json"), oldStore);
     execFileSync("python3", [installer], { env: { ...process.env, HERDR_APP_HOME: home } });
     const installed = path.join(home, "mods/focus");
     assert.ok(lstatSync(installed).isSymbolicLink());
@@ -568,9 +575,40 @@ test("installation keeps module imports together and SVGs inside the app's asset
       assert.ok(!lstatSync(path.join(assets, name)).isSymbolicLink());
       assert.deepEqual(readFileSync(path.join(assets, name)), readFileSync(path.join(root, "icons", name)));
     }
+    const tabs = readFileSync(path.join(home, "mods/focus-tabs/main.js"), "utf8");
+    assert.match(tabs, /el\.child\(editorButton\(space, t, stop\)\)\)\s+\.children\(recoveryButtons\(stop\)\)\s+\.when\(enabled.includes\("files"\)/);
+    assert.match(readFileSync(path.join(home, "mods/focus-files/files-base.js"), "utf8"), /import \{ filesFocus as focused \}/);
+    const newStore = path.join(home, "data/focus-tabs/store.json");
+    assert.equal(readFileSync(newStore, "utf8"), oldStore);
+    writeFileSync(newStore, "{}");
     writeFileSync(path.join(assets, "all.svg"), "old generated asset");
     execFileSync("python3", [installer], { env: { ...process.env, HERDR_APP_HOME: home } });
+    assert.equal(readFileSync(newStore, "utf8"), "{}");
     assert.deepEqual(readFileSync(path.join(assets, "all.svg")), readFileSync(path.join(root, "icons/all.svg")));
     assert.ok(JSON.parse(readFileSync(path.join(home, "keys.json"), "utf8"))["layout:focus"]);
   } finally { rmSync(home, { recursive: true }); }
+});
+
+test("installation refreshes an already-linked key file after the editor mod is present", () => {
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "focus-keys-"));
+  try {
+    const source = path.join(scratch, "source"), home = path.join(scratch, "home");
+    mkdirSync(source); mkdirSync(home);
+    for (const file of ["install-focus.py", "layouts", "mods", "keys.json"]) {
+      cpSync(path.resolve(root, "../..", file), path.join(source, file), { recursive: true });
+    }
+    const target = path.join(home, "keys.json"), keys = path.join(source, "keys.json");
+    const editor = path.join(home, "mods/focus-editor");
+    const original = readFileSync(keys);
+    symlinkSync(keys, target);
+    utimesSync(keys, new Date(0), new Date(0));
+    execFileSync("python3", [path.join(source, "install-focus.py")], { env: { ...process.env, HERDR_APP_HOME: home } });
+    assert.ok(lstatSync(editor).isSymbolicLink());
+    assert.equal(realpathSync(target), keys);
+    assert.ok(statSync(keys).mtimeMs > 0);
+    assert.deepEqual(readFileSync(keys), original);
+    lutimesSync(editor, new Date(0), new Date(0));
+    execFileSync("python3", [path.join(source, "install-focus.py")], { env: { ...process.env, HERDR_APP_HOME: home } });
+    assert.ok(lstatSync(editor).mtimeMs > 0);
+  } finally { rmSync(scratch, { recursive: true }); }
 });

@@ -7,9 +7,9 @@
     "herdr-app/settings.json"
     "herdr-app/mods/scroll-mode/main.js"
     "herdr-app/mods/scroll-mode/mod.json"
-    "herdr-app/layouts/focus.json"
     "herdr-app/layouts/focus.svg"
     "herdr-app/mods/focus"
+    "herdr-app/mods/focus-editor"
   ] (path: {
     source = config.lib.file.mkOutOfStoreSymlink
       "${config.home.homeDirectory}/.dotfiles/config/${path}";

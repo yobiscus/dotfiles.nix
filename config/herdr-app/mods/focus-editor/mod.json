@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Space editor",
+  "focusable": true,
+  "overlay": { "kind": "dialog", "width": 570, "height": 300, "props": { "mode": "recovery" } },
+  "palette": [{
+    "title": "Recover Neovim editors",
+    "command": "mod.open",
+    "args": { "name": "focus-editor" },
+    "words": "orphaned unsaved buffers closed spaces"
+  }],
+  "link_handlers": [{ "kind": "file", "pattern": ".+" }]
+}

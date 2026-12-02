@@ -106,6 +106,49 @@ node --experimental-vm-modules ~/.dotfiles/config/herdr-app/tests/focus.mjs
 herdr-app check ~/.dotfiles/config/herdr-app/mods/focus
 ```
 
+## Space editor
+
+Focus opens one Neovim per space in a resizable right-hand panel. The editor
+is shared by the space's tabs and runs on the core that owns the space. A new
+editor starts in the directory of the terminal or Files view that opened it.
+Each space remembers whether its editor is shown. Hiding it keeps its buffers
+and unsaved edits. Quitting with `:qa` closes the panel. Closing the space
+quits the editor as soon as its buffers are saved. If edits are pending, Herdr
+shows a notice that opens the editor so you can save or discard them. Click
+the red count beside **Neovim** or choose **Recover Neovim editors** from the
+command palette (`Ctrl+Shift+P`) to reopen it later. Neovim and `hc` must be on
+the core's `PATH` on each editing host.
+
+| Key or action | Result |
+| --- | --- |
+| `Alt+E` or **Neovim** beside **Files** | Show or hide the space's editor |
+| `Alt+O` | Open the file picker for the focused tab |
+| `Alt+Shift+E` | Show Files at the far right |
+| `Ctrl+Right` or `Ctrl+L` | Move right toward the editor |
+| `Ctrl+Left` or `Ctrl+H` | Move left from the editor back to the workspace pane |
+| Ctrl-click a terminal path, such as `./src/main.rs:42:3` | Open the file at that location and show Neovim |
+| Click a file in Files | Open in Neovim, or show its preview for Markdown, images, and SVG |
+| **Preview** / **Source** in the editor header | Swap between the saved file preview and Neovim |
+
+When Neovim is hidden, `Ctrl+Left` and `Ctrl+Right` move by word in the
+terminal. Files follows the workspace pane's directory while using Neovim.
+
+The picker first shows paths from the focused agent's pi or Claude Code
+session, or from its terminal output, plus uncommitted Git changes. Type to
+fuzzy-search the checkout. Paths are resolved on the space's host. Preview
+reloads saved Markdown, SVG, or images as they change. Images up to 4 MiB
+are copied into the desktop app's preview cache while in use.
+
+The installer generates a writable `layouts/focus.json` from the checkout
+template and adds the editor controls to copies of Herdr's Files and Tabs
+mods. Run `install-focus.py` after changing the layout or editor mod, or
+after an app upgrade. On a fresh configuration, open Herdr once before
+installing so those bundled mods are available to copy.
+
+```sh
+node --experimental-vm-modules ~/.dotfiles/config/herdr-app/tests/focus-editor.mjs
+```
+
 ## Keys
 
 The app's Linux defaults plus the native equivalents of the Herdr TUI's
@@ -151,14 +194,14 @@ those visible requires an app-side change.
 Alternate-screen programs such as Vim and less have no host scrollback to
 scroll. Text selection still uses the mouse.
 
-The other bindings use native app commands. Numbered agent selection and the
-Neovim sidebar/file picker need separate extension work. Scoopr is omitted.
+The other bindings use native app commands. Numbered agent selection needs
+separate extension work. Scoopr is omitted.
 TUI pane cycling, pane renaming, resize mode, notification targeting and
 scrollback editing have no matching native app command. Config reload is
 automatic in the app.
 
 Home Manager links `keys.json`, `settings.json`, the two `scroll-mode`
-files, and the personal Focus directory with `mkOutOfStoreSymlink`. Their
+files, and the personal Focus mod directories with `mkOutOfStoreSymlink`. Their
 targets are in this writable checkout, and changes apply live.
 
 `~/.config/herdr-app` stays a regular directory. Herdr provisions and

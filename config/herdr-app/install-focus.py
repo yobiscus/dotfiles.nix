@@ -7,7 +7,7 @@ from pathlib import Path
 
 source = Path(__file__).resolve().parent
 target = Path(os.environ.get("HERDR_APP_HOME", str(Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "herdr-app")))
-files = list(source.glob("layouts/focus.*"))
+files = [source / "layouts/focus.svg"]
 for file in files:
     destination = target / file.relative_to(source)
     if destination.exists() and destination.resolve() != file.resolve() and destination.read_bytes() != file.read_bytes():
@@ -24,11 +24,13 @@ for file in files:
 
 # Link the whole personal mod directory. Herdr canonicalizes the module root:
 # individual helper-file links escape that boundary and imports are refused.
-module_source = source / "mods/focus"
-module_target = target / "mods/focus"
-module_target.parent.mkdir(parents=True, exist_ok=True)
-if not (module_target.is_symlink() and module_target.resolve() == module_source.resolve()):
-    backup = module_target.with_name(f".focus-install-{os.getpid()}")
+def link_module(name):
+    module_source = source / "mods" / name
+    module_target = target / "mods" / name
+    module_target.parent.mkdir(parents=True, exist_ok=True)
+    if module_target.is_symlink() and module_target.resolve() == module_source.resolve():
+        return
+    backup = module_target.with_name(f".{name}-install-{os.getpid()}")
     if module_target.exists() or module_target.is_symlink():
         if module_target.is_dir() and not module_target.is_symlink():
             for file in module_target.rglob("*"):
@@ -50,9 +52,102 @@ if not (module_target.is_symlink() and module_target.resolve() == module_source.
     elif backup.exists():
         shutil.rmtree(backup)
 
+
+def node(layout, name):
+    if layout.get("id") == name:
+        return layout
+    for child in (*layout.get("children", []), *layout.get("floating", [])):
+        if found := node(child, name):
+            return found
+    return None
+
+
+def replace_text(path, text):
+    if not path.is_symlink() and path.exists() and path.read_text() == text:
+        return
+    temporary = path.with_name(f".{path.name}.focus-install-{os.getpid()}")
+    temporary.write_text(text)
+    temporary.replace(path)
+
+
+link_module("focus")
+link_module("focus-editor")
+# Herdr's Linux watcher sees the installed symlink entry. Updates to its
+# out-of-tree source can otherwise leave the running mod on its old code.
+os.utime(target / "mods/focus-editor", None, follow_symlinks=False)
+
+
+def install_companion(name, title, files):
+    folder = target / "mods" / name
+    marker = folder / ".focus-generated"
+    if folder.exists() and not marker.is_file():
+        raise SystemExit(f"Personal mod already exists: {folder}")
+    folder.mkdir(exist_ok=True)
+    marker.touch()
+    for file, text in files.items():
+        replace_text(folder / file, text)
+    replace_text(folder / "mod.json", json.dumps({"place": "none", "title": title}) + "\n")
+
+
+def replace_anchor(text, anchor, replacement, name):
+    if text.count(anchor) != 1:
+        raise SystemExit(f"Herdr's shipped {name} mod changed. Update its Focus override before installing.")
+    return text.replace(anchor, replacement, 1)
+
+
+# Keep Herdr's Files and Tabs implementations and insert just the Focus hooks.
+files_base = target / "mods/files/main.js"
+if files_base.is_file():
+    browser = replace_anchor(files_base.read_text(), "panes, focused, exec", "panes, exec", "Files")
+    install_companion("focus-files", "Focus Files", {
+        "files-context.js": (source / "focus-files-context.js").read_text(),
+        "files-base.js": 'import { filesFocus as focused } from "./files-context.js";\n' + browser,
+        "main.js": (source / "focus-files.js").read_text(),
+    })
+
+tabs_base = target / "mods/tabs/main.js"
+if tabs_base.is_file():
+    before_files = '      .when(enabled.includes("files"),'
+    tabs = replace_anchor(tabs_base.read_text(), before_files,
+                          '      .when(Boolean(space), el => el.child(editorButton(space, t, stop)))\n'
+                          '      .children(recoveryButtons(stop))\n' + before_files, "Tabs")
+    install_companion("focus-tabs", "Focus Tabs", {
+        "editor-button.js": (source / "focus-tabs.js").read_text(),
+        "recovery.js": (source / "mods/focus-editor/recovery.js").read_text(),
+        "main.js": 'import { editorButton, recoveryButtons } from "./editor-button.js";\n' + tabs,
+    })
+    old_store = target / "data/tabs/store.json"
+    new_store = target / "data/focus-tabs/store.json"
+    if old_store.is_file() and not new_store.exists():
+        new_store.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(old_store, new_store)
+
+# The app can hot-reload changing terminal addresses from this installed
+# copy. The checkout remains the template, and layout click state stays in
+# Herdr's usual .state file.
+layout_source = source / "layouts/focus.json"
+layout_target = target / "layouts/focus.json"
+layout = json.loads(layout_source.read_text())
+controller = node(layout, "focus-editor-controller")
+controller["content"]["props"]["installed"] = True
+if layout_target.exists() and layout_target.resolve() != layout_source.resolve():
+    old = json.loads(layout_target.read_text())
+    old_controller = node(old, "focus-editor-controller")
+    managed = old_controller and old_controller.get("content", {}).get("props", {}).get("installed")
+    if not managed and old != json.loads(layout_source.read_text()):
+        raise SystemExit(f"Personal file differs; preserve it before installing: {layout_target}")
+    mount = node(old, "focus-editor-source")
+    if mount and mount.get("content", {}).get("terminal"):
+        node(layout, "focus-editor-source")["content"] = mount["content"]
+if files_base.is_file():
+    node(layout, "files")["content"]["mod"] = "focus-files"
+if tabs_base.is_file():
+    node(layout, "tabs")["content"]["mod"] = "focus-tabs"
+replace_text(layout_target, json.dumps(layout, indent=2, ensure_ascii=False) + "\n")
+
 # Older app versions bound SVG reads to the config directory even though their
 # module loader follows the directory link. Keep assets inside that boundary.
-shutil.copytree(module_source / "icons", target / "focus-icons", dirs_exist_ok=True)
+shutil.copytree(source / "mods/focus/icons", target / "focus-icons", dirs_exist_ok=True)
 
 # Home Manager already links this user's keys to the checkout. For a regular
 # config file, merge only the new layout's bindings and preserve every other key.
@@ -60,8 +155,20 @@ keys_file = target / "keys.json"
 source_keys = source / "keys.json"
 if not keys_file.exists() or not keys_file.samefile(source_keys):
     keys = json.loads(keys_file.read_text()) if keys_file.exists() else json.loads(source_keys.read_text())
-    keys["layout:focus"] = json.loads(source_keys.read_text())["layout:focus"]
+    source_bindings = json.loads(source_keys.read_text())
+    keys["layout:focus"] = source_bindings["layout:focus"]
+    for key in ("ctrl-left", "ctrl-right"):
+        terminal = keys.get("terminal", {})
+        word_motion = source_bindings["global"][key]
+        if terminal.get(key) == word_motion:
+            keys.setdefault("global", {}).setdefault(key, word_motion)
+            del terminal[key]
     temporary = keys_file.with_name("keys.focus-install.tmp")
     temporary.write_text(json.dumps(keys, indent=2) + "\n")
     temporary.replace(keys_file)
+else:
+    # Herdr skips bindings for mods whose directories do not exist when it
+    # reads keys.json. Force a fresh read after linking the mods, even when
+    # Home Manager already points keys.json at the right content.
+    os.utime(keys_file, None)
 print(f"Installed Focus in {target}")
