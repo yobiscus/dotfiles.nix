@@ -1,12 +1,12 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
-import { checking, closeOverlay, focused, hc, layout, nextCommand, openOverlay, panes, props, run, theme, window } from "herdr";
+import { checking, closeOverlay, focused, hc, layout, nextCommand, panes, props, run, theme, window } from "herdr";
 import {
   activeSpace, context, currentSpace, editorFor, editorPanel, editorPreview, editorSource, editorStack,
   editorVisible, findNode, hide, mount, openFile, reconcileEditors, rememberedEditor, rememberEditor,
   report, requestPreview, resolveFile, show, toggle,
 } from "./editor.js";
-import { Picker } from "./picker.js";
+import { Picker, togglePicker } from "./picker.js";
 import { Preview } from "./preview.js";
 import { recoverableEditors } from "./recovery.js";
 import { Lazygit, toggleLazygit } from "./lazygit.js";
@@ -58,11 +58,7 @@ export default class SpaceEditor extends View {
     if (command === "toggle") return toggle();
     if (command === "hide") return hide();
     if (command === "left" || command === "right" || command.startsWith("arrow-")) return this.navigate(command);
-    if (command === "pick") {
-      const at = context();
-      if (at) openOverlay({ mod: "focus-editor", kind: "dialog", width: 690, height: 450, props: { mode: "picker", at } });
-      return;
-    }
+    if (command === "pick") return togglePicker(context());
     if (command === "focus-source") {
       this.focusSpace = activeSpace()?.id;
       return this.sync(cx);

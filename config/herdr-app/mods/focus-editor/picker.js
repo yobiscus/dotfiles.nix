@@ -1,9 +1,15 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex, Input, InputState, ScrollHandle } from "gpui-base";
-import { agents, closeOverlay, exec, hc, panes, terminals } from "herdr";
+import { agents, closeOverlay, exec, hc, openOverlay, panes, terminals } from "herdr";
 import { currentSpace, openFile, report, resolveFile } from "./editor.js";
 
 const LIMIT = 80;
+let pickerOverlay;
+
+export function togglePicker(at) {
+  if (pickerOverlay) return closeOverlay(pickerOverlay);
+  if (at) pickerOverlay = openOverlay({ mod: "focus-editor", kind: "dialog", width: 690, height: 450, props: { mode: "picker", at } });
+}
 
 function normalized(path) {
   const parts = [];
@@ -199,5 +205,8 @@ export class Picker {
         .when(!this.rows.length, el => el.child(div().p(8).text_color(t.muted).child(this.error || (this.data ? "No files found" : "Loading files…")))));
   }
 
-  close() { this.scroll.release(); }
+  close() {
+    if (this.overlay === pickerOverlay) pickerOverlay = undefined;
+    this.scroll.release();
+  }
 }
