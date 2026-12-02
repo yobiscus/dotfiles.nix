@@ -120,7 +120,7 @@
     "ctrl-space shift-n": "focus.new",
     "ctrl-shift-k": "focus.search",
     "ctrl-space w": "focus.search",
-    "ctrl-space g": "focus.search",
+    "ctrl-space g": "focus-editor.lazygit",
     "ctrl-space /": "focus.search-all",
     "ctrl-space e": "focus.note",
     "ctrl-space u": "focus.undo",

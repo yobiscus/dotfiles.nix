@@ -9,7 +9,7 @@ import {
 import { Picker } from "./picker.js";
 import { Preview } from "./preview.js";
 import { recoverableEditors } from "./recovery.js";
-import { Lazygit, openLazygit } from "./lazygit.js";
+import { Lazygit, toggleLazygit } from "./lazygit.js";
 
 export default class SpaceEditor extends View {
   init(_props, cx) {
@@ -52,7 +52,7 @@ export default class SpaceEditor extends View {
     if (command === "lazygit") {
       const at = context(), focus = focused();
       const terminal = focus?.shown || focus?.terminal;
-      return openLazygit(at && terminal && focus.space === at.space
+      return toggleLazygit(at && terminal && focus.space === at.space
         ? { ...at, terminal, cwd: focus.cwd || at.cwd } : at);
     }
     if (command === "toggle") return toggle();

@@ -64,7 +64,7 @@ index. Failed queries retain the last known values and mark them stale.
 | `Alt+Up/Down` or `Alt+K/J` | Previous / next space, across machine sections |
 | `Ctrl+Space`, then `t`, then `1..9` | Select a panel; 1 is All |
 | `Ctrl+Space`, then Tab / Shift+Tab | Next / previous panel |
-| `Ctrl+Space`, then `w` or `g` | Search this panel |
+| `Ctrl+Space`, then `w` | Search this panel |
 | `Ctrl+Space`, then `/` | Search all panels |
 | `Ctrl+Space`, then `e` | Edit the selected space's note |
 | `Ctrl+Space`, then `u` | Undo the last move |
@@ -125,15 +125,17 @@ Neovim on the core's `PATH`. The cleanup watcher finds `hc` on Neovim's
 | `Alt+E` or **Neovim** beside **Files** | Show or hide the space's editor |
 | `Alt+O` | Open the file picker for the focused tab |
 | `Alt+Shift+E` | Show Files at the far right |
+| `Ctrl+Space`, then `g` or **Lazygit** | Toggle the floating Lazygit pane |
 | `Ctrl+Right` or `Ctrl+L` | Move right toward the editor |
 | `Ctrl+Left` or `Ctrl+H` | Move left from the editor back to the workspace pane |
 | Ctrl-click a terminal path, such as `./src/main.rs:42:3` | Open the file at that location and show Neovim |
 | Click a file in Files | Open in Neovim, or show its preview for Markdown, images, and SVG |
 | **Preview** / **Source** in the editor header | Swap between the saved file preview and Neovim |
 
-**Lazygit** in the top bar opens a popup in the active pane's current
-directory on its core. `q` dismisses it. Closing the popup also ends Lazygit.
-The `lazygit` executable must be on that core's `PATH`.
+Lazygit starts in the active pane's current directory on its core. `q` or
+`Esc` from Lazygit's main view closes the popup and ends the process. `Esc`
+also dismisses Lazygit's own menus. The `lazygit` executable must be on that
+core's `PATH`.
 
 When Neovim is hidden, `Ctrl+Left` and `Ctrl+Right` move by word in the
 terminal. Files follows the workspace pane's directory while using Neovim.
@@ -174,12 +176,14 @@ effective keymap, including inherited defaults and personal overrides.
 | `Ctrl+Space`, then `z` | Toggle pane zoom |
 | `Ctrl+Space`, then `b` | Toggle sidebar |
 | `Ctrl+Space`, then `s` | Settings |
-| `Ctrl+Space`, then `w` or `g` | Space/tab picker |
+| `Ctrl+Space`, then `w` | Space/tab picker or Focus search |
 | `Ctrl+Space`, then `Shift+w` or `Shift+t` | Rename workspace or tab |
 | `Ctrl+Space`, then `Shift+d` | Close workspace |
 | `Ctrl+Space`, then `Shift+g` | New worktree dialog |
 | `Ctrl+Space`, then `q` | Close app window, terminals keep running |
 | `Ctrl+Space`, then `?` | Shortcut help |
+
+Type `ctrl-space` in **Keybinds** to filter the list to prefix chords.
 
 The `scroll-mode` mod captures the keyboard while its small popup is open.
 `j`/`k` or Down/Up scroll one line; `Ctrl+d`/`Ctrl+u` scroll half a page;
