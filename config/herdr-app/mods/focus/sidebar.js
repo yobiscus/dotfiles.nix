@@ -10,6 +10,7 @@ const age = since => `${Math.max(1, Math.floor((Date.now() - since) / 60000))}m`
 
 function panelButton(view, panel, index) {
   const data = view.renderData, t = theme(), id = panel?.id ?? "all";
+  const badgeText = t.background.slice(0, 7);
   const members = panelSpaces(data, view.live.spaces, id);
   const attention = members.reduce((n, s) => n + view.info(s).attention, 0);
   const blocked = members.some(s => view.info(s).status === "blocked");
@@ -34,9 +35,9 @@ function panelButton(view, panel, index) {
     .when(active, el => el.child(div().absolute().bottom(0).left(12).right(12).h(2).rounded(1).bg(t[panel?.color] ?? t.accent)))
     .when(view.panelPicking && index < 9, el => el.child(h_flex().id(`focus-panel-number-${id}`).absolute().bottom(-2).right(-2)
       .size(16).rounded(4).border_1().border_color(t.chrome).items_center().justify_center().text_center()
-      .bg(t.foreground).text_color(t.background).font_family("DejaVu Sans").text_size(11).line_height("12px").font_bold().child(String(index + 1))))
+      .bg(t.foreground).text_color(badgeText).font_family("DejaVu Sans").text_size(11).line_height("12px").font_bold().child(String(index + 1))))
     .when(attention > 0, el => el.child(h_flex().id(`focus-panel-alert-${id}`).absolute().top(-2).right(-2)
-      .min_w(16).h(16).px(3).rounded(8).border_1().border_color(t.chrome).bg(blocked ? t.blocked : t.done).text_color(t.background)
+      .min_w(16).h(16).px(3).rounded(8).border_1().border_color(t.chrome).bg(blocked ? t.blocked : t.done).text_color(badgeText)
       .font_family("DejaVu Sans").text_size(11).line_height("12px").font_bold().items_center().justify_center().text_center().cursor_pointer()
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click((_e, cx) => {

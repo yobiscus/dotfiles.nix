@@ -38,6 +38,7 @@ async function setup() {
       if (key === "children") return children => { node.children.push(...children); return builder; };
       if (key === "id") return id => { node.id = id; return builder; };
       if (key === "tooltip") return text => { node.tooltip = text; return builder; };
+      if (key === "text_color") return color => { node.textColor = color; return builder; };
       if (key.startsWith("on_")) return (...args) => { node.handlers[`${key}${args.length === 2 ? `:${args[0]}` : ""}`] = args.at(-1); return builder; };
       return () => builder;
     } });
@@ -61,7 +62,8 @@ async function setup() {
       spaces: () => env.sp, agents: () => env.agents, terminals: () => env.terminals, panes: () => [],
       focused: () => ({ terminal: env.focused }), props: () => env.props,
       machines: () => env.machines,
-      theme: () => new Proxy({}, { get: (_, key) => `#${String(key)}` }), window: () => ({ active: true }),
+      theme: () => new Proxy({}, { get: (_, key) => key === "background" ? "#18130b00" : `#${String(key)}` }),
+      window: () => ({ active: true }),
       run(name, args) {
         env.calls.push([name, plain(args ?? {})]);
         if (name === "space.select") for (const s of env.sp) s.active = s.id === args.id;
@@ -247,7 +249,8 @@ test("panel picking numbers All first and follows icon order, including empty pa
   view.command("panel-pick", cx);
   assert.ok(find("focus-panel-number-all").node.children.includes("1"));
   assert.ok(find("focus-panel-number-parked").node.children.includes("2"));
-  assert.ok(find("focus-panel-alert-all"));
+  assert.equal(find("focus-panel-number-all").node.textColor, "#18130b");
+  assert.equal(find("focus-panel-alert-all").node.textColor, "#18130b");
   fire("focus-sidebar", "on_key_down", { key: "2", keystroke: "2" });
   assert.equal(view.data.active, "parked");
   assert.equal(view.content, "focus-empty");
@@ -560,9 +563,20 @@ test("installation keeps module imports together and SVGs inside the app's asset
     mkdirSync(path.join(home, "mods/tabs"), { recursive: true });
     mkdirSync(path.join(home, "data/tabs"), { recursive: true });
     writeFileSync(path.join(home, "mods/files/main.js"), 'import { panes, focused, exec } from "herdr";');
-    writeFileSync(path.join(home, "mods/tabs/main.js"), `const enabled = shared("workspace.panels") ?? ["files", "changes"];
+    writeFileSync(path.join(home, "mods/tabs/main.js"), `class Tabs {
+  init() {}
+  render() {
+    const t = theme();
+    const enabled = shared("workspace.panels") ?? ["files", "changes"];
+    const panelButton = (id, label, icon) => row
+      .text_color(on ? t.foreground : t.muted)
+      .hover(s => s.bg(t.hover)).on_mouse_down("left", stop)
+      .child(svg(icon).size(14)).child(label);
+    return row.items_center().bg(t.chrome).border_b(1).border_color(t.border)
       .when(enabled.includes("files"), el => el)
-      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))`);
+      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")));
+  }
+}`);
     const oldStore = '{"panels":"{\"space\":\"files\"}"}';
     writeFileSync(path.join(home, "data/tabs/store.json"), oldStore);
     execFileSync("python3", [installer], { env: { ...process.env, HERDR_APP_HOME: home } });
@@ -580,14 +594,37 @@ test("installation keeps module imports together and SVGs inside the app's asset
     const tabs = readFileSync(path.join(home, "mods/focus-tabs/main.js"), "utf8");
     assert.match(tabs, /el\.child\(editorButton\(space, t, stop\)\)\)\s+\.children\(recoveryButtons\(stop\)\)\s+\.when\(enabled.includes\("files"\)/);
     assert.match(tabs, /el\.child\(lazygitButton\(t, stop\)\)/);
+    assert.match(tabs, /listenForTransparencyToggle\(cx\)/);
+    assert.match(tabs, /const t = toolbarTheme\(theme\(\)\)/);
+    assert.match(tabs, /text_color\(on \? t.activeText : t.muted\)/);
+    assert.match(tabs, /cursor_pointer\(\)\.hover\(s => s.bg\(on \? t.selected : t.hover\)\)\.on_mouse_down/);
+    assert.match(tabs, /svg\(icon\)\.size\(14\)\.text_color\(toolbarIconColor\(t, on\)\)/);
+    assert.match(tabs, /child\(transparencyButton\(t, stop\)\)/);
+    assert.doesNotMatch(tabs, /items_center\(\)\.bg\(t\.chrome\)/);
     assert.doesNotMatch(tabs, /panelButton\("changes"/);
     assert.match(readFileSync(path.join(home, "mods/focus-files/files-base.js"), "utf8"), /import \{ filesFocus as focused \}/);
     const newStore = path.join(home, "data/focus-tabs/store.json");
     assert.equal(readFileSync(newStore, "utf8"), oldStore);
+    const theme = path.join(home, "themes/focus.json");
+    assert.deepEqual(readFileSync(theme), readFileSync(path.resolve(root, "../../themes/focus.json")));
+    const regenerated = JSON.parse(readFileSync(theme, "utf8"));
+    regenerated.colors.canvas = "#15100a33";
+    writeFileSync(theme, JSON.stringify(regenerated));
+    const layoutFile = path.join(home, "layouts/focus.json");
+    const layout = JSON.parse(readFileSync(layoutFile, "utf8"));
+    const work = layout.children.find(child => child.id === "work");
+    assert.deepEqual(work.children.at(-1).size, { px: 8 });
+    writeFileSync(layoutFile, JSON.stringify({ ...layout, theme: "focus-opaque", window_blur: false }));
     writeFileSync(newStore, "{}");
     writeFileSync(path.join(assets, "all.svg"), "old generated asset");
     execFileSync("python3", [installer], { env: { ...process.env, HERDR_APP_HOME: home } });
     assert.equal(readFileSync(newStore, "utf8"), "{}");
+    assert.deepEqual(JSON.parse(readFileSync(theme, "utf8")), regenerated);
+    const opaque = JSON.parse(readFileSync(path.join(home, "themes/focus-opaque.json"), "utf8"));
+    assert.equal(opaque.colors.canvas, "#15100a");
+    assert.deepEqual(opaque.ansi, regenerated.ansi);
+    assert.equal(JSON.parse(readFileSync(layoutFile, "utf8")).theme, "focus-opaque");
+    assert.equal(JSON.parse(readFileSync(layoutFile, "utf8")).window_blur, false);
     assert.deepEqual(readFileSync(path.join(assets, "all.svg")), readFileSync(path.join(root, "icons/all.svg")));
     assert.ok(JSON.parse(readFileSync(path.join(home, "keys.json"), "utf8"))["layout:focus"]);
   } finally { rmSync(home, { recursive: true }); }
@@ -598,7 +635,7 @@ test("installation refreshes an already-linked key file after the editor mod is 
   try {
     const source = path.join(scratch, "source"), home = path.join(scratch, "home");
     mkdirSync(source); mkdirSync(home);
-    for (const file of ["install-focus.py", "layouts", "mods", "keys.json"]) {
+    for (const file of ["install-focus.py", "focus-opaque-theme.py", "layouts", "mods", "keys.json", "themes"]) {
       cpSync(path.resolve(root, "../..", file), path.join(source, file), { recursive: true });
     }
     const target = path.join(home, "keys.json"), keys = path.join(source, "keys.json");

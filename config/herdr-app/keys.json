@@ -109,6 +109,7 @@
     "ctrl-space s": "overlay.close"
   },
   "layout:focus": {
+    "ctrl-space shift-o": "focus-tabs.transparency",
     "alt-e": "focus-editor.toggle",
     "alt-o": "focus-editor.pick",
     "alt-shift-e": "layout.toggle:panel",

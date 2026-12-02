@@ -1,7 +1,47 @@
 import { svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, shared, terminals } from "herdr";
+import { appHome, checking, layout, nextCommand, notify, readTextFile, run, shared, terminals, writeTextFile } from "herdr";
 import { recoverableEditors } from "./recovery.js";
+
+export function listenForTransparencyToggle(cx) {
+  if (checking()) return;
+  cx.spawn(async () => {
+    for (;;) {
+      if (await nextCommand() !== "transparency") continue;
+      try {
+        if (shared("layout") !== "focus") continue;
+        const file = `${appHome()}/layouts/focus.json`;
+        const previous = await readTextFile(file);
+        const tree = JSON.parse(previous);
+        tree.window_blur = !tree.window_blur;
+        tree.theme = tree.window_blur ? "focus" : "focus-opaque";
+        await writeTextFile(file, `${JSON.stringify(tree, null, 2)}\n`, previous);
+      } catch (error) {
+        notify({ title: "Could not toggle transparency", body: String(error), level: "error" });
+      }
+    }
+  });
+}
+
+export function toolbarTheme(t) {
+  const colors = { ...t, selected: t.muted, activeText: t.chrome.slice(0, 7) };
+  if (!layout()?.window_blur) return colors;
+  return { ...colors, hover: t.toolbar_hover ?? t.surface.slice(0, 7), idleIcon: t.ansi8 };
+}
+
+export function toolbarIconColor(t, on) {
+  return on ? t.activeText : t.idleIcon ?? t.muted;
+}
+
+export function transparencyButton(t, stop) {
+  const on = layout()?.window_blur;
+  return h_flex().id("focus-transparency").size(26).flex_none().items_center().justify_center().rounded(6)
+    .bg(on ? t.selected : t.chrome).text_color(toolbarIconColor(t, on)).cursor_pointer()
+    .hover(el => el.bg(on ? t.selected : t.hover)).on_mouse_down("left", stop)
+    .on_click(() => run("focus-tabs.transparency"))
+    .tooltip(`${on ? "Turn off" : "Turn on"} transparency (Ctrl+Space, then Shift+O)`)
+    .child(svg("mods/workspace-chrome/layers.svg").size(14));
+}
 
 export function recoveryButtons(stop) {
   const count = recoverableEditors().length;
@@ -18,11 +58,11 @@ export function editorButton(space, theme, stop) {
   const address = shared("focus-editor.visibility")?.[space.id];
   const on = address && terminals().some(t => t.address === address && t.state === "live");
   return h_flex().id("panel-neovim").h(26).px(8).gap(5).flex_none().items_center().rounded(6)
-    .text_size(12).bg(on ? theme.selected : theme.chrome).text_color(on ? theme.foreground : theme.muted)
-    .hover(el => el.bg(theme.hover)).on_mouse_down("left", stop)
+    .text_size(12).bg(on ? theme.selected : theme.chrome).text_color(on ? theme.activeText : theme.muted).cursor_pointer()
+    .hover(el => el.bg(on ? theme.selected : theme.hover)).on_mouse_down("left", stop)
     .on_click(() => run("focus-editor.toggle"))
     .tooltip(on ? "Hide Neovim (Alt+E)" : "Show Neovim (Alt+E)")
-    .child(svg("mods/workspace-chrome/terminal.svg").size(14)).child("Neovim");
+    .child(svg("mods/workspace-chrome/terminal.svg").size(14).text_color(toolbarIconColor(theme, on))).child("Neovim");
 }
 
 export function lazygitButton(theme, stop) {
@@ -30,5 +70,5 @@ export function lazygitButton(theme, stop) {
     .text_size(12).bg(theme.chrome).text_color(theme.muted).cursor_pointer()
     .hover(el => el.bg(theme.hover)).on_mouse_down("left", stop)
     .on_click(() => run("focus-editor.lazygit"))
-    .child(svg("mods/changes/changes.svg").size(14)).child("Lazygit");
+    .child(svg("mods/changes/changes.svg").size(14).text_color(toolbarIconColor(theme, false))).child("Lazygit");
 }

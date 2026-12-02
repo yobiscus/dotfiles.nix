@@ -3,6 +3,8 @@
 import json
 import os
 import shutil
+import subprocess
+import sys
 from pathlib import Path
 
 source = Path(__file__).resolve().parent
@@ -111,20 +113,39 @@ if tabs_base.is_file():
     tabs = replace_anchor(tabs_base.read_text(), before_files,
                           '      .when(Boolean(space), el => el.child(editorButton(space, t, stop)))\n'
                           '      .children(recoveryButtons(stop))\n' + before_files, "Tabs")
+    tabs = replace_anchor(tabs, "  init() {", "  init(_props, cx) {\n    listenForTransparencyToggle(cx);", "Tabs")
+    tabs = replace_anchor(tabs, "const t = theme();", "const t = toolbarTheme(theme());", "Tabs")
+    tabs = replace_anchor(tabs, ".items_center().bg(t.chrome).border_b(1).border_color(t.border)",
+                          ".items_center()", "Tabs")
+    tabs = replace_anchor(tabs, '.hover(s => s.bg(t.hover)).on_mouse_down("left", stop)',
+                          '.cursor_pointer().hover(s => s.bg(on ? t.selected : t.hover)).on_mouse_down("left", stop)', "Tabs")
+    tabs = replace_anchor(tabs, ".text_color(on ? t.foreground : t.muted)",
+                          ".text_color(on ? t.activeText : t.muted)", "Tabs")
+    tabs = replace_anchor(tabs, ".child(svg(icon).size(14)).child(label)",
+                          ".child(svg(icon).size(14).text_color(toolbarIconColor(t, on))).child(label)", "Tabs")
     tabs = replace_anchor(tabs, 'const enabled = shared("workspace.panels") ?? ["files", "changes"];',
                           'const enabled = (shared("workspace.panels") ?? ["files"]).filter(id => id === "files");', "Tabs")
     tabs = replace_anchor(tabs, '      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))',
-                          '      .when(Boolean(space), el => el.child(lazygitButton(t, stop)))', "Tabs")
+                          '      .when(Boolean(space), el => el.child(lazygitButton(t, stop)))\n'
+                          '      .child(transparencyButton(t, stop))', "Tabs")
     install_companion("focus-tabs", "Focus Tabs", {
         "editor-button.js": (source / "focus-tabs.js").read_text(),
         "recovery.js": (source / "mods/focus-editor/recovery.js").read_text(),
-        "main.js": 'import { editorButton, lazygitButton, recoveryButtons } from "./editor-button.js";\n' + tabs,
+        "main.js": ('import { editorButton, lazygitButton, listenForTransparencyToggle, recoveryButtons,'
+                    ' toolbarIconColor, toolbarTheme, transparencyButton }'
+                    ' from "./editor-button.js";\n' + tabs),
     })
     old_store = target / "data/tabs/store.json"
     new_store = target / "data/focus-tabs/store.json"
     if old_store.is_file() and not new_store.exists():
         new_store.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(old_store, new_store)
+
+theme_target = target / "themes/focus.json"
+if not theme_target.exists():
+    theme_target.parent.mkdir(parents=True, exist_ok=True)
+    replace_text(theme_target, (source / "themes/focus.json").read_text())
+subprocess.run([sys.executable, str(source / "focus-opaque-theme.py"), str(theme_target)], check=True)
 
 # The app can hot-reload changing terminal addresses from this installed
 # copy. The checkout remains the template, and layout click state stays in
@@ -140,6 +161,8 @@ if layout_target.exists() and layout_target.resolve() != layout_source.resolve()
     managed = old_controller and old_controller.get("content", {}).get("props", {}).get("installed")
     if not managed and old != json.loads(layout_source.read_text()):
         raise SystemExit(f"Personal file differs; preserve it before installing: {layout_target}")
+    if old.get("theme") == "focus-opaque":
+        layout.update(theme="focus-opaque", window_blur=False)
     mount = node(old, "focus-editor-source")
     if mount and mount.get("content", {}).get("terminal"):
         node(layout, "focus-editor-source")["content"] = mount["content"]

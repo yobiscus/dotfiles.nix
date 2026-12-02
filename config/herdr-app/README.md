@@ -66,6 +66,7 @@ index. Failed queries retain the last known values and mark them stale.
 | `Ctrl+Space`, then Tab / Shift+Tab | Next / previous panel |
 | `Ctrl+Space`, then `w` | Search this panel |
 | `Ctrl+Space`, then `/` | Search all panels |
+| `Ctrl+Space`, then `Shift+O` | Toggle transparency |
 | `Ctrl+Space`, then `e` | Toggle the space note editor |
 | `Ctrl+Space`, then `u` | Undo the last move |
 
@@ -94,10 +95,20 @@ herdr-app do layout.switch '{"name":"focus"}'
 ```
 
 The installer preserves the bundled layouts and merges only Focus's key
-bindings into a regular key file. The mod follows the existing theme in
-light and dark modes. Its retained scroll lists support drag handlers and
-keep separate native scroll positions per panel; row construction is linear
-in the number of spaces.
+bindings into a regular key file. The mod follows Herdr's selected theme.
+Its retained scroll lists support drag handlers and keep separate native
+scroll positions per panel; row construction is linear in the number of spaces.
+
+The layers icon beside **Lazygit** or `Ctrl+Space`, then `Shift+O`,
+switches Focus between translucent and solid backgrounds. Both use the
+same Matugen palette, and Focus remembers the selected mode. Matugen
+regenerates `~/.config/herdr-app/themes/focus.json` and `focus-opaque.json`
+when you regenerate the wallpaper palette. The last two digits of `canvas`,
+`chrome`, `surface`, `raised`, and `popover` in the template set the
+opacity of the backdrop, sidebar, Files, terminal panes, and editor
+respectively. The tab bar shares the backdrop. Keep
+`colors.background` fully transparent in the `focus` theme so the desktop
+can show through it.
 
 Validation:
 
