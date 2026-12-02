@@ -70,11 +70,11 @@ def replace_text(path, text):
     temporary.replace(path)
 
 
-link_module("focus")
-link_module("focus-editor")
 # Herdr's Linux watcher sees the installed symlink entry. Updates to its
 # out-of-tree source can otherwise leave the running mod on its old code.
-os.utime(target / "mods/focus-editor", None, follow_symlinks=False)
+for name in ("focus", "focus-editor"):
+    link_module(name)
+    os.utime(target / "mods" / name, None, follow_symlinks=False)
 
 
 def install_companion(name, title, files):

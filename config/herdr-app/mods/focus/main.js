@@ -3,14 +3,16 @@ import { h_flex, v_flex, InputState } from "gpui-base";
 import { spaces, panes, agents, terminals, machines, shared, setShared, run, props, theme, openOverlay, nextCommand, window } from "herdr";
 import { KEY, normalize, owner, panelSpaces, viewOf, foldKey, move, reorder, undoMove, creation, summary, RANK } from "./model.js";
 import GitMetadata, { location } from "./git.js";
-import { initDialog, renderDialog } from "./dialogs.js";
+import { initDialog, noteClosed, renderDialog, toggleNote } from "./dialogs.js";
 import { renderSidebar } from "./sidebar.js";
 import { SPACE_ROW_HEIGHT, button, icon, stock } from "./ui.js";
 
 export default class Focus extends View {
   init(_props, cx) {
-    if (props()?.mode === "empty") return;
-    if (props()?.mode) { initDialog(this, cx); return; }
+    const { mode, overlay } = props() ?? {};
+    if (mode === "empty") return;
+    if (mode === "note") this.noteOverlay = overlay;
+    if (mode) { initDialog(this, cx); return; }
     this.handle = cx.focus_handle();
     this.git = new GitMetadata();
     this.selected = new Set();
@@ -49,6 +51,8 @@ export default class Focus extends View {
     // Only labels showing elapsed minutes need a clock redraw.
     cx.timer.every(30000, cx => cx.notify());
   }
+
+  close() { if (this.noteOverlay) noteClosed(this.noteOverlay); }
 
   get data() { return normalize(shared(KEY), spaces()); }
   commit(data) { setShared(KEY, data); }
@@ -195,7 +199,7 @@ export default class Focus extends View {
     openOverlay({ mod: "focus", kind: "dialog", width: 420, height: 390, props: { mode: "panel", panel: id } });
   }
   openNote(id = this.current()?.id) {
-    if (id) openOverlay({ mod: "focus", kind: "dialog", width: 520, height: 350, props: { mode: "note", space: id } });
+    toggleNote(id);
   }
   openAgents(space) {
     this.selectSpace(space.id);

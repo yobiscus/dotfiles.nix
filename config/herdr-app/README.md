@@ -66,7 +66,7 @@ index. Failed queries retain the last known values and mark them stale.
 | `Ctrl+Space`, then Tab / Shift+Tab | Next / previous panel |
 | `Ctrl+Space`, then `w` | Search this panel |
 | `Ctrl+Space`, then `/` | Search all panels |
-| `Ctrl+Space`, then `e` | Edit the selected space's note |
+| `Ctrl+Space`, then `e` | Toggle the space note editor |
 | `Ctrl+Space`, then `u` | Undo the last move |
 
 After `Ctrl+Space`, `t`, numbers appear at the bottom right of the first

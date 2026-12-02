@@ -7,6 +7,16 @@ import { icon, stock, label, button, status, inputStyle } from "./ui.js";
 const read = () => normalize(shared(KEY), spaces());
 const save = data => setShared(KEY, data);
 const close = () => closeOverlay(props().overlay);
+let noteOverlay;
+
+export function toggleNote(space) {
+  if (noteOverlay) return closeOverlay(noteOverlay);
+  if (space) noteOverlay = openOverlay({ mod: "focus", kind: "dialog", width: 520, height: 350, props: { mode: "note", space } });
+}
+
+export function noteClosed(overlay) {
+  if (overlay === noteOverlay) noteOverlay = undefined;
+}
 
 export function initDialog(view, cx) {
   const p = props(), data = read();
@@ -150,7 +160,7 @@ export function renderDialog(view) {
       .when(ids.length === 1, el => el
         .when(destinations.length, el => el.child(div().h(1).my(3).bg(t.border)))
         .child(menuRow("context-note", "Edit note", () => {
-          close(); openOverlay({ mod: "focus", kind: "dialog", width: 520, height: 350, props: { mode: "note", space: p.space } });
+          close(); toggleNote(p.space);
         }, icon("note", 14)))
         .child(menuRow("space-more", "More space actions…", () => {
           close(); openOverlay({ mod: "menu", kind: "popup", width: 220, height: 300, props: { tab: "space", target: { id: p.space } } });
