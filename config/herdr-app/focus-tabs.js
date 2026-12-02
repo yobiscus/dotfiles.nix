@@ -24,3 +24,11 @@ export function editorButton(space, theme, stop) {
     .tooltip(on ? "Hide Neovim (Alt+E)" : "Show Neovim (Alt+E)")
     .child(svg("mods/workspace-chrome/terminal.svg").size(14)).child("Neovim");
 }
+
+export function lazygitButton(theme, stop) {
+  return h_flex().id("panel-lazygit").h(26).px(8).gap(5).flex_none().items_center().rounded(6)
+    .text_size(12).bg(theme.chrome).text_color(theme.muted).cursor_pointer()
+    .hover(el => el.bg(theme.hover)).on_mouse_down("left", stop)
+    .on_click(() => run("focus-editor.lazygit"))
+    .child(svg("mods/changes/changes.svg").size(14)).child("Lazygit");
+}

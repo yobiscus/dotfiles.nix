@@ -9,6 +9,7 @@ import {
 import { Picker } from "./picker.js";
 import { Preview } from "./preview.js";
 import { recoverableEditors } from "./recovery.js";
+import { Lazygit, openLazygit } from "./lazygit.js";
 
 export default class SpaceEditor extends View {
   init(_props, cx) {
@@ -18,7 +19,8 @@ export default class SpaceEditor extends View {
     if (checking()) return;
     if (mode === "picker") this.view = new Picker(at, overlay, cx);
     if (mode === "preview") this.view = new Preview(cx);
-    if (mode === "picker") return;
+    if (mode === "lazygit") this.view = new Lazygit(props(), cx);
+    if (mode === "picker" || mode === "lazygit") return;
     if (mode === "recovery") {
       this.recoveryIndex = 0;
       this.recoveryScroll = ScrollHandle.new();
@@ -47,6 +49,12 @@ export default class SpaceEditor extends View {
   }
 
   async command(command, cx) {
+    if (command === "lazygit") {
+      const at = context(), focus = focused();
+      const terminal = focus?.shown || focus?.terminal;
+      return openLazygit(at && terminal && focus.space === at.space
+        ? { ...at, terminal, cwd: focus.cwd || at.cwd } : at);
+    }
     if (command === "toggle") return toggle();
     if (command === "hide") return hide();
     if (command === "left" || command === "right" || command.startsWith("arrow-")) return this.navigate(command);

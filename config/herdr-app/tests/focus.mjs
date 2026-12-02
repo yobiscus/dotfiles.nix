@@ -560,7 +560,9 @@ test("installation keeps module imports together and SVGs inside the app's asset
     mkdirSync(path.join(home, "mods/tabs"), { recursive: true });
     mkdirSync(path.join(home, "data/tabs"), { recursive: true });
     writeFileSync(path.join(home, "mods/files/main.js"), 'import { panes, focused, exec } from "herdr";');
-    writeFileSync(path.join(home, "mods/tabs/main.js"), '      .when(enabled.includes("files"), el => el)');
+    writeFileSync(path.join(home, "mods/tabs/main.js"), `const enabled = shared("workspace.panels") ?? ["files", "changes"];
+      .when(enabled.includes("files"), el => el)
+      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))`);
     const oldStore = '{"panels":"{\"space\":\"files\"}"}';
     writeFileSync(path.join(home, "data/tabs/store.json"), oldStore);
     execFileSync("python3", [installer], { env: { ...process.env, HERDR_APP_HOME: home } });
@@ -577,6 +579,8 @@ test("installation keeps module imports together and SVGs inside the app's asset
     }
     const tabs = readFileSync(path.join(home, "mods/focus-tabs/main.js"), "utf8");
     assert.match(tabs, /el\.child\(editorButton\(space, t, stop\)\)\)\s+\.children\(recoveryButtons\(stop\)\)\s+\.when\(enabled.includes\("files"\)/);
+    assert.match(tabs, /el\.child\(lazygitButton\(t, stop\)\)/);
+    assert.doesNotMatch(tabs, /panelButton\("changes"/);
     assert.match(readFileSync(path.join(home, "mods/focus-files/files-base.js"), "utf8"), /import \{ filesFocus as focused \}/);
     const newStore = path.join(home, "data/focus-tabs/store.json");
     assert.equal(readFileSync(newStore, "utf8"), oldStore);

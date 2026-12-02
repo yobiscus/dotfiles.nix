@@ -136,6 +136,7 @@ assert.equal(workPanes.size?.px, undefined);
 assert.equal(workPanes.children[0].size?.px, undefined);
 assert.equal(typeof workPanes.children[1].size?.px, "number");
 assert.equal(typeof filesPanel.size?.px, "number");
+assert.deepEqual(editor.findNode(filesPanel, "panel-body").children.map(child => child.id), ["files"]);
 await editor.openFile(space, "/work/README.md", { preview: true });
 assert.ok(commands.some(([cmd, args]) => cmd === "layout.select" && args.child === "focus-editor-preview"));
 const controller = new SpaceEditor();

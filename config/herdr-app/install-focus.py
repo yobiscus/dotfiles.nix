@@ -111,10 +111,14 @@ if tabs_base.is_file():
     tabs = replace_anchor(tabs_base.read_text(), before_files,
                           '      .when(Boolean(space), el => el.child(editorButton(space, t, stop)))\n'
                           '      .children(recoveryButtons(stop))\n' + before_files, "Tabs")
+    tabs = replace_anchor(tabs, 'const enabled = shared("workspace.panels") ?? ["files", "changes"];',
+                          'const enabled = (shared("workspace.panels") ?? ["files"]).filter(id => id === "files");', "Tabs")
+    tabs = replace_anchor(tabs, '      .when(enabled.includes("changes"), el => el.child(panelButton("changes", "Changes", "mods/changes/changes.svg")))',
+                          '      .when(Boolean(space), el => el.child(lazygitButton(t, stop)))', "Tabs")
     install_companion("focus-tabs", "Focus Tabs", {
         "editor-button.js": (source / "focus-tabs.js").read_text(),
         "recovery.js": (source / "mods/focus-editor/recovery.js").read_text(),
-        "main.js": 'import { editorButton, recoveryButtons } from "./editor-button.js";\n' + tabs,
+        "main.js": 'import { editorButton, lazygitButton, recoveryButtons } from "./editor-button.js";\n' + tabs,
     })
     old_store = target / "data/tabs/store.json"
     new_store = target / "data/focus-tabs/store.json"

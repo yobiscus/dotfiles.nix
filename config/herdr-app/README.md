@@ -131,6 +131,10 @@ Neovim on the core's `PATH`. The cleanup watcher finds `hc` on Neovim's
 | Click a file in Files | Open in Neovim, or show its preview for Markdown, images, and SVG |
 | **Preview** / **Source** in the editor header | Swap between the saved file preview and Neovim |
 
+**Lazygit** in the top bar opens a popup in the active pane's current
+directory on its core. `q` dismisses it. Closing the popup also ends Lazygit.
+The `lazygit` executable must be on that core's `PATH`.
+
 When Neovim is hidden, `Ctrl+Left` and `Ctrl+Right` move by word in the
 terminal. Files follows the workspace pane's directory while using Neovim.
 
