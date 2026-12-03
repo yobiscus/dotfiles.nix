@@ -100,15 +100,22 @@ Its retained scroll lists support drag handlers and keep separate native
 scroll positions per panel; row construction is linear in the number of spaces.
 
 The layers icon beside **Lazygit** or `Ctrl+Space`, then `Shift+O`,
-switches Focus between translucent and solid backgrounds. Both use the
-same Matugen palette, and Focus remembers the selected mode. Matugen
+toggles whether the panes show the Focus wallpaper. Focus warps, blurs, and
+recolors the desktop wallpaper with the Matugen palette when it changes.
+The window has its own opaque backdrop in both modes. To pick a
+different wallpaper for Herdr, copy an image into
+`~/.config/herdr-app/backgrounds/` and set
+`background.image` in `~/.config/herdr-app/layouts/focus.json` to its
+relative path, such as `backgrounds/mountain.jpg`. Use a new filename when
+replacing an image so Herdr picks it up immediately. Reinstalling Focus
+preserves the chosen image and opacity mode.
+
+Both modes use the same Matugen palette. Matugen
 regenerates `~/.config/herdr-app/themes/focus.json` and `focus-opaque.json`
-when you regenerate the wallpaper palette. The last two digits of `canvas`,
+when you regenerate the desktop wallpaper palette. The last two digits of
 `chrome`, `surface`, `raised`, and `popover` in the template set the
-opacity of the backdrop, sidebar, Files, terminal panes, and editor
-respectively. The tab bar shares the backdrop. Keep
-`colors.background` fully transparent in the `focus` theme so the desktop
-can show through it.
+opacity of the sidebar, Files, terminal panes, and editor respectively.
+The tab bar and gutters show the Herdr wallpaper in both modes.
 
 Validation:
 

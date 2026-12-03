@@ -560,9 +560,11 @@ test("installation keeps module imports together and SVGs inside the app's asset
   try {
     const installer = path.resolve(root, "../../install-focus.py");
     mkdirSync(path.join(home, "mods/files"), { recursive: true });
+    mkdirSync(path.join(home, "mods/pane"), { recursive: true });
     mkdirSync(path.join(home, "mods/tabs"), { recursive: true });
     mkdirSync(path.join(home, "data/tabs"), { recursive: true });
-    writeFileSync(path.join(home, "mods/files/main.js"), 'import { panes, focused, exec } from "herdr";');
+    writeFileSync(path.join(home, "mods/files/main.js"), 'import { panes, focused, exec } from "herdr";\nrow.overflow_hidden().bg(t.background);');
+    writeFileSync(path.join(home, "mods/pane/main.js"), "row\n      .bg(t.background)\n      .border_b(1)\n");
     writeFileSync(path.join(home, "mods/tabs/main.js"), `class Tabs {
   init() {}
   render() {
@@ -602,19 +604,32 @@ test("installation keeps module imports together and SVGs inside the app's asset
     assert.match(tabs, /child\(transparencyButton\(t, stop\)\)/);
     assert.doesNotMatch(tabs, /items_center\(\)\.bg\(t\.chrome\)/);
     assert.doesNotMatch(tabs, /panelButton\("changes"/);
-    assert.match(readFileSync(path.join(home, "mods/focus-files/files-base.js"), "utf8"), /import \{ filesFocus as focused \}/);
+    const files = readFileSync(path.join(home, "mods/focus-files/files-base.js"), "utf8");
+    assert.match(files, /import \{ filesFocus as focused \}/);
+    assert.doesNotMatch(files, /bg\(t.background\)/);
+    const pane = readFileSync(path.join(home, "mods/focus-pane/main.js"), "utf8");
+    assert.equal(pane, "row\n      .border_b(1)\n");
     const newStore = path.join(home, "data/focus-tabs/store.json");
     assert.equal(readFileSync(newStore, "utf8"), oldStore);
     const theme = path.join(home, "themes/focus.json");
     assert.deepEqual(readFileSync(theme), readFileSync(path.resolve(root, "../../themes/focus.json")));
     const regenerated = JSON.parse(readFileSync(theme, "utf8"));
     regenerated.colors.canvas = "#15100a33";
+    regenerated.ansi[4] = "#65b080";
     writeFileSync(theme, JSON.stringify(regenerated));
     const layoutFile = path.join(home, "layouts/focus.json");
     const layout = JSON.parse(readFileSync(layoutFile, "utf8"));
+    const wallpaper = path.join(home, layout.background.image);
+    const initialWallpaper = readFileSync(wallpaper);
+    assert.equal(initialWallpaper.subarray(1, 4).toString(), "PNG");
+    execFileSync("python3", [path.resolve(root, "../../generate-focus-theme.py"), home, "--refresh-layout"]);
+    const recolored = JSON.parse(readFileSync(layoutFile, "utf8"));
+    assert.notEqual(recolored.background.image, layout.background.image);
+    assert.notDeepEqual(readFileSync(path.join(home, recolored.background.image)), initialWallpaper);
     const work = layout.children.find(child => child.id === "work");
     assert.deepEqual(work.children.at(-1).size, { px: 8 });
-    writeFileSync(layoutFile, JSON.stringify({ ...layout, theme: "focus-opaque", window_blur: false }));
+    const custom = { image: "backgrounds/custom.jpg", fit: "cover" };
+    writeFileSync(layoutFile, JSON.stringify({ ...layout, theme: "focus-opaque", terminal_opacity: 1, window_blur: false, background: custom }));
     writeFileSync(newStore, "{}");
     writeFileSync(path.join(assets, "all.svg"), "old generated asset");
     execFileSync("python3", [installer], { env: { ...process.env, HERDR_APP_HOME: home } });
@@ -623,8 +638,11 @@ test("installation keeps module imports together and SVGs inside the app's asset
     const opaque = JSON.parse(readFileSync(path.join(home, "themes/focus-opaque.json"), "utf8"));
     assert.equal(opaque.colors.canvas, "#15100a");
     assert.deepEqual(opaque.ansi, regenerated.ansi);
-    assert.equal(JSON.parse(readFileSync(layoutFile, "utf8")).theme, "focus-opaque");
-    assert.equal(JSON.parse(readFileSync(layoutFile, "utf8")).window_blur, false);
+    const installedLayout = JSON.parse(readFileSync(layoutFile, "utf8"));
+    assert.equal(installedLayout.theme, "focus-opaque");
+    assert.equal(installedLayout.terminal_opacity, 0);
+    assert.equal(Boolean(installedLayout.window_blur), false);
+    assert.deepEqual(installedLayout.background, custom);
     assert.deepEqual(readFileSync(path.join(assets, "all.svg")), readFileSync(path.join(root, "icons/all.svg")));
     assert.ok(JSON.parse(readFileSync(path.join(home, "keys.json"), "utf8"))["layout:focus"]);
   } finally { rmSync(home, { recursive: true }); }
@@ -635,7 +653,7 @@ test("installation refreshes an already-linked key file after the editor mod is 
   try {
     const source = path.join(scratch, "source"), home = path.join(scratch, "home");
     mkdirSync(source); mkdirSync(home);
-    for (const file of ["install-focus.py", "focus-opaque-theme.py", "layouts", "mods", "keys.json", "themes"]) {
+    for (const file of ["install-focus.py", "generate-focus-theme.py", "layouts", "mods", "keys.json", "themes"]) {
       cpSync(path.resolve(root, "../..", file), path.join(source, file), { recursive: true });
     }
     const target = path.join(home, "keys.json"), keys = path.join(source, "keys.json");

@@ -1,7 +1,9 @@
 import { svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { appHome, checking, layout, nextCommand, notify, readTextFile, run, shared, terminals, writeTextFile } from "herdr";
+import { appHome, checking, nextCommand, notify, readTextFile, run, shared, terminals, writeTextFile } from "herdr";
 import { recoverableEditors } from "./recovery.js";
+
+const panesAreTranslucent = t => t.raised?.length === 9 && !t.raised.toLowerCase().endsWith("ff");
 
 export function listenForTransparencyToggle(cx) {
   if (checking()) return;
@@ -13,8 +15,8 @@ export function listenForTransparencyToggle(cx) {
         const file = `${appHome()}/layouts/focus.json`;
         const previous = await readTextFile(file);
         const tree = JSON.parse(previous);
-        tree.window_blur = !tree.window_blur;
-        tree.theme = tree.window_blur ? "focus" : "focus-opaque";
+        tree.terminal_opacity = 0;
+        tree.theme = tree.theme === "focus-opaque" ? "focus" : "focus-opaque";
         await writeTextFile(file, `${JSON.stringify(tree, null, 2)}\n`, previous);
       } catch (error) {
         notify({ title: "Could not toggle transparency", body: String(error), level: "error" });
@@ -25,7 +27,7 @@ export function listenForTransparencyToggle(cx) {
 
 export function toolbarTheme(t) {
   const colors = { ...t, selected: t.muted, activeText: t.chrome.slice(0, 7) };
-  if (!layout()?.window_blur) return colors;
+  if (!panesAreTranslucent(t)) return colors;
   return { ...colors, hover: t.toolbar_hover ?? t.surface.slice(0, 7), idleIcon: t.ansi8 };
 }
 
@@ -34,12 +36,12 @@ export function toolbarIconColor(t, on) {
 }
 
 export function transparencyButton(t, stop) {
-  const on = layout()?.window_blur;
+  const on = panesAreTranslucent(t);
   return h_flex().id("focus-transparency").size(26).flex_none().items_center().justify_center().rounded(6)
     .bg(on ? t.selected : t.chrome).text_color(toolbarIconColor(t, on)).cursor_pointer()
     .hover(el => el.bg(on ? t.selected : t.hover)).on_mouse_down("left", stop)
     .on_click(() => run("focus-tabs.transparency"))
-    .tooltip(`${on ? "Turn off" : "Turn on"} transparency (Ctrl+Space, then Shift+O)`)
+    .tooltip(`${on ? "Make panes opaque" : "Show wallpaper through panes"} (Ctrl+Space, then Shift+O)`)
     .child(svg("mods/workspace-chrome/layers.svg").size(14));
 }
 

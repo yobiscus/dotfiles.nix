@@ -97,15 +97,21 @@ def replace_anchor(text, anchor, replacement, name):
     return text.replace(anchor, replacement, 1)
 
 
-# Keep Herdr's Files and Tabs implementations and insert just the Focus hooks.
+# Keep Herdr's implementations and insert just the Focus hooks.
 files_base = target / "mods/files/main.js"
 if files_base.is_file():
     browser = replace_anchor(files_base.read_text(), "panes, focused, exec", "panes, exec", "Files")
+    browser = replace_anchor(browser, ".overflow_hidden().bg(t.background)", ".overflow_hidden()", "Files")
     install_companion("focus-files", "Focus Files", {
         "files-context.js": (source / "focus-files-context.js").read_text(),
         "files-base.js": 'import { filesFocus as focused } from "./files-context.js";\n' + browser,
         "main.js": (source / "focus-files.js").read_text(),
     })
+
+pane_base = target / "mods/pane/main.js"
+if pane_base.is_file():
+    pane = replace_anchor(pane_base.read_text(), "      .bg(t.background)\n", "", "Pane")
+    install_companion("focus-pane", "Focus Pane", {"main.js": pane})
 
 tabs_base = target / "mods/tabs/main.js"
 if tabs_base.is_file():
@@ -145,7 +151,15 @@ theme_target = target / "themes/focus.json"
 if not theme_target.exists():
     theme_target.parent.mkdir(parents=True, exist_ok=True)
     replace_text(theme_target, (source / "themes/focus.json").read_text())
-subprocess.run([sys.executable, str(source / "focus-opaque-theme.py"), str(theme_target)], check=True)
+else:
+    theme = json.loads(theme_target.read_text())
+    colors = theme.get("colors", {})
+    if colors.get("background") == theme["background"] + "00":
+        del colors["background"]
+        replace_text(theme_target, json.dumps(theme, indent=2) + "\n")
+generated_wallpaper = subprocess.check_output(
+    [sys.executable, str(source / "generate-focus-theme.py"), str(target)], text=True,
+).strip()
 
 # The app can hot-reload changing terminal addresses from this installed
 # copy. The checkout remains the template, and layout click state stays in
@@ -153,6 +167,7 @@ subprocess.run([sys.executable, str(source / "focus-opaque-theme.py"), str(theme
 layout_source = source / "layouts/focus.json"
 layout_target = target / "layouts/focus.json"
 layout = json.loads(layout_source.read_text())
+layout["background"]["image"] = generated_wallpaper
 controller = node(layout, "focus-editor-controller")
 controller["content"]["props"]["installed"] = True
 if layout_target.exists() and layout_target.resolve() != layout_source.resolve():
@@ -162,12 +177,19 @@ if layout_target.exists() and layout_target.resolve() != layout_source.resolve()
     if not managed and old != json.loads(layout_source.read_text()):
         raise SystemExit(f"Personal file differs; preserve it before installing: {layout_target}")
     if old.get("theme") == "focus-opaque":
-        layout.update(theme="focus-opaque", window_blur=False)
+        layout["theme"] = "focus-opaque"
+    background = old.get("background")
+    if isinstance(background, dict) and background.get("image") and background["image"] not in {
+        "backgrounds/Nocturne-of-Steel-and-Glass.jpg", "layouts/focus-background.png",
+    } and not background["image"].startswith("layouts/focus-background-"):
+        layout["background"] = background
     mount = node(old, "focus-editor-source")
     if mount and mount.get("content", {}).get("terminal"):
         node(layout, "focus-editor-source")["content"] = mount["content"]
 if files_base.is_file():
     node(layout, "files")["content"]["mod"] = "focus-files"
+if pane_base.is_file():
+    node(layout, "focus-terminal")["content"]["pane"]["header"]["content"]["mod"] = "focus-pane"
 if tabs_base.is_file():
     node(layout, "tabs")["content"]["mod"] = "focus-tabs"
 replace_text(layout_target, json.dumps(layout, indent=2, ensure_ascii=False) + "\n")

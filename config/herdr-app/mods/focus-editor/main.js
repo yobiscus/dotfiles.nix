@@ -157,7 +157,7 @@ export default class SpaceEditor extends View {
       const source = findNode(layout(), editorStack)?.active !== editorPreview;
       const button = (id, label, action) => div().id(id).px(7).py(3).rounded(4).cursor_pointer()
         .text_color(t.muted).hover(el => el.bg(t.hover).text_color(t.foreground)).on_click(action).child(label);
-      const header = h_flex().size_full().items_center().gap(8).px(10).bg(t.background).border_b(1).border_color(t.border).text_size(12)
+      const header = h_flex().size_full().items_center().gap(8).px(10).border_b(1).border_color(t.border).text_size(12)
         .on_click(() => this.focusEditor())
         .child(svg("mods/workspace-chrome/terminal.svg").size(14).flex_none().text_color(t.dim))
         .child(div().font_medium().text_color(t.foreground).child("Neovim"))
@@ -173,7 +173,7 @@ export default class SpaceEditor extends View {
           cx.stop_propagation();
           hide();
         }).tooltip("Hide Neovim"));
-      return div().size_full().rounded_t(10).overflow_hidden().border_t(1).border_l(1).border_r(1).border_color(edge).child(header);
+      return div().size_full().rounded_t(10).bg(t.background).overflow_hidden().border_t(1).border_l(1).border_r(1).border_color(edge).child(header);
     }
     if (this.mode === "empty") {
       return div().id("focus-editor-start").p(12).cursor_pointer().text_color(t.muted).child("Start Neovim")

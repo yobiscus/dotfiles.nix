@@ -9,12 +9,11 @@
     }
   ],
   "titlebar": "none",
-  "window_blur": true,
   "traffic_lights": [
     12,
     16
   ],
-  "background": "canvas",
+  "background": { "image": "layouts/focus-background.png", "fit": "cover" },
   "theme": "focus",
   "terminal_opacity": 0,
   "terminal_padding": [
