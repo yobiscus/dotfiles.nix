@@ -153,7 +153,6 @@
                   "resizable": false,
                   "size": { "px": 420 },
                   "min": 280,
-                  "max": 900,
                   "children": [
                     {
                       "id": "focus-editor-header",
