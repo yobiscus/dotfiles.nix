@@ -199,7 +199,7 @@
                     {
                       "id": "focus-editor-footer",
                       "type": "block",
-                      "size": { "px": 10 },
+                      "size": { "px": 1 },
                       "content": { "mod": "focus-editor", "props": { "mode": "footer" } }
                     }
                   ]

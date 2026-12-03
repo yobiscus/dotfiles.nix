@@ -152,10 +152,7 @@ export default class SpaceEditor extends View {
     if (this.mode === "recovery") return this.renderRecovery(t);
     const space = activeSpace(), editor = editorFor(space);
     const edge = editor && focused()?.terminal === editor.address && window()?.active !== false ? t.accent : t.border;
-    if (this.mode === "edge") return div().size_full().bg(edge);
-    if (this.mode === "footer") {
-      return div().size_full().rounded_b(10).bg(t.background).border_l(1).border_r(1).border_b(1).border_color(edge);
-    }
+    if (this.mode === "edge" || this.mode === "footer") return div().size_full().bg(edge);
     if (this.mode === "header") {
       const source = findNode(layout(), editorStack)?.active !== editorPreview;
       const button = (id, label, action) => div().id(id).px(7).py(3).rounded(4).cursor_pointer()
