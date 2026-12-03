@@ -1,6 +1,9 @@
 // Run with node --experimental-vm-modules config/herdr-app/tests/focus-editor.mjs.
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createContext, SourceTextModule, SyntheticModule } from "node:vm";
 
 const root = new URL("../mods/focus-editor/", import.meta.url);
@@ -98,6 +101,26 @@ assert.equal(editor.findNode(JSON.parse(disk), "panel").size.px, editor.findNode
 assert.ok(calls.some(([cmd, args]) => cmd === "nvim" && args.at(-1).includes("assert(load(_A[1]))")));
 const rpc = calls.find(([cmd, args]) => cmd === "nvim" && args.at(-1).includes("nvim_cmd"));
 assert.match(rpc[1].at(-1), /json_decode\('\["\/work\/src\/it''s here.ts",8,3\]'\)/);
+const fixture = mkdtempSync(join(tmpdir(), "focus-editor-path-"));
+try {
+  const file = join(fixture, "it's here.ts");
+  writeFileSync(file, "const value = 0;\n".repeat(8));
+  const expression = rpc[1].at(-1).replace(editor.vimData(["/work/src/it's here.ts", 8, 3]), editor.vimData([file, 8, 3]));
+  const script = join(fixture, "open.lua");
+  writeFileSync(script, `vim.fn.eval(arg[1])
+io.write(vim.json.encode({
+  file = vim.api.nvim_buf_get_name(0),
+  args = vim.fn.argv(),
+  cursor = vim.api.nvim_win_get_cursor(0),
+}))
+`);
+  const opened = execFileSync("nvim", ["--headless", "-u", "NONE", "-i", "NONE", "-l", script, expression], {
+    cwd: fixture, encoding: "utf8",
+  });
+  assert.deepEqual(JSON.parse(opened), { file, args: [file], cursor: [8, 3] });
+} finally {
+  rmSync(fixture, { recursive: true });
+}
 assert.ok(commands.some(([cmd]) => cmd === "layout.show"));
 assert.equal(await link.handleLink(click), "handled");
 assert.equal(launchCount, 1);

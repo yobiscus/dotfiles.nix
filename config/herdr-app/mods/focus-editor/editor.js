@@ -256,7 +256,8 @@ export function openFile(space, file, { line, column, cwd, preview } = {}) {
     const editor = await ensureEditor(space, cwd);
     const open = `function(a)
   if vim.fn.filereadable(a[1])~=1 then error('File is no longer available') end
-  vim.api.nvim_cmd({cmd='drop',args={a[1]},magic={file=false}}, {})
+  -- :drop parses its argument as a file list, even through nvim_cmd.
+  vim.api.nvim_cmd({cmd='drop',args={vim.fn.fnameescape(a[1])},magic={file=false}}, {})
   if a[2]>0 then
     local line=math.min(a[2],vim.api.nvim_buf_line_count(0))
     local text=vim.api.nvim_buf_get_lines(0,line-1,line,false)[1]
