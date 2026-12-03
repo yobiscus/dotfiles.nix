@@ -58,7 +58,8 @@ export function recoveryButtons(stop) {
 export function editorButton(space, theme, stop) {
   if (!space) return null;
   const address = shared("focus-editor.visibility")?.[space.id];
-  const on = address && terminals().some(t => t.address === address && t.state === "live");
+  const showingImage = shared("focus-editor.image-preview")?.space === space.id;
+  const on = !showingImage && address && terminals().some(t => t.address === address && t.state === "live");
   return h_flex().id("panel-neovim").h(26).px(8).gap(5).flex_none().items_center().rounded(6)
     .text_size(12).bg(on ? theme.selected : theme.chrome).text_color(on ? theme.activeText : theme.muted).cursor_pointer()
     .hover(el => el.bg(on ? theme.selected : theme.hover)).on_mouse_down("left", stop)

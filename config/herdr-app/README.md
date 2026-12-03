@@ -146,8 +146,8 @@ Neovim on the core's `PATH`. The cleanup watcher finds `hc` on Neovim's
 | `Ctrl+Space`, then `g` or **Lazygit** | Toggle the floating Lazygit pane |
 | `Ctrl+Right` or `Ctrl+L` | Move right toward the editor |
 | `Ctrl+Left` or `Ctrl+H` | Move left from the editor back to the workspace pane |
-| Ctrl-click a terminal path, such as `./src/main.rs:42:3` | Open the file at that location and show Neovim |
-| Click a file in Files | Open in Neovim, or show its preview for Markdown, images, and SVG |
+| Ctrl-click a terminal path, such as `./src/main.rs:42:3` | Preview an image or jump to the file and line in Neovim |
+| Click a file in Files | Preview images and Markdown, or open other files in Neovim |
 | **Preview** / **Source** in the editor header | Swap between the saved file preview and Neovim |
 
 Lazygit starts in the active pane's current directory on its core. `q` or
@@ -161,8 +161,9 @@ terminal. Files follows the workspace pane's directory while using Neovim.
 The picker first shows paths from the focused agent's pi or Claude Code
 session, or from its terminal output, plus uncommitted Git changes. Type to
 fuzzy-search the checkout. Paths are resolved on the space's host. Preview
-reloads saved Markdown, SVG, or images as they change. Images up to 4 MiB
-are copied into the desktop app's preview cache while in use.
+reloads saved Markdown and images as they change. Image previews read from
+the core that owns the space and render in the desktop app. Remote images
+up to 4 MiB are copied to the local preview cache while in use.
 
 The installer generates a writable `layouts/focus.json` from the checkout
 template and adds the editor controls to copies of Herdr's Files and Tabs

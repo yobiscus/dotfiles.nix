@@ -7,6 +7,12 @@ export const editorSource = "focus-editor-source";
 export const editorPreview = "focus-editor-preview";
 export const previewRequest = "focus-editor.preview-request";
 export const editorVisibility = "focus-editor.visibility";
+const imagePreview = "focus-editor.image-preview";
+const imageFormats = new Map([
+  ["image/png", "png"], ["image/jpeg", "jpg"], ["image/gif", "gif"],
+  ["image/webp", "webp"], ["image/svg+xml", "svg"], ["image/bmp", "bmp"],
+  ["image/tiff", "tiff"], ["image/vnd.microsoft.icon", "ico"],
+]);
 const label = "focus.editor";
 const socketLabel = "focus.editor.socket";
 const starting = new Map();
@@ -42,6 +48,7 @@ export function rememberEditor(space, terminal) {
 
 export function hide(space = activeSpace()) {
   if (!space) return;
+  if (previewImageFor(space)) requestPreview();
   rememberEditor(space, null);
   if (activeSpace()?.id === space.id && editorVisible()) run("layout.hide", { id: editorPanel });
 }
@@ -187,8 +194,28 @@ export function previewKind(path) {
   return ["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(ext) ? ext : null;
 }
 
-export function requestPreview() {
+export function previewImageFor(space) {
+  const target = shared(imagePreview);
+  return space && target?.space === space.id ? target : null;
+}
+
+export function requestPreview(image = null) {
+  setShared(imagePreview, image);
   setShared(previewRequest, (shared(previewRequest) ?? 0) + 1);
+}
+
+async function showImage(space, file) {
+  // On hosts without file(1), use the formats already known to Preview.
+  const result = await exec("file", ["-b", "--mime-type", "--", file], options(space)).catch(() => null);
+  const mime = result?.code === 0 ? result.stdout.trim() : "";
+  const kind = mime ? imageFormats.get(mime) : previewKind(file);
+  if (!(mime.startsWith("image/") || (!mime && kind && kind !== "markdown"))) return false;
+  if (shared("layout") === "focus" && activeSpace()?.id === space.id) {
+    requestPreview({ space: space.id, path: file, kind: kind ?? null, mime });
+    run("layout.select", { stack: editorStack, child: editorPreview });
+    if (!editorVisible()) run("layout.show", { id: editorPanel });
+  }
+  return true;
 }
 
 export async function resolveFile(space, path, cwd) {
@@ -228,6 +255,7 @@ export async function reveal(space, editor, preview = false) {
   if (shared("layout") !== "focus") return;
   rememberEditor(space, editor.address);
   if (activeSpace()?.id !== space.id) return;
+  if (previewImageFor(space)) requestPreview();
   await mount(editor.address);
   if (activeSpace()?.id !== space.id) return;
   if (preview) {
@@ -243,6 +271,7 @@ export async function reveal(space, editor, preview = false) {
 export async function toggle() {
   const space = activeSpace();
   if (!space) return;
+  if (previewImageFor(space)) return show(space);
   if (rememberedEditor(space) && rememberedEditor(space) === editorFor(space)?.address) hide(space);
   else await show(space);
 }
@@ -253,6 +282,7 @@ export async function show(space = activeSpace()) {
 
 export function openFile(space, file, { line, column, cwd, preview } = {}) {
   const task = (opening.get(space.id) ?? Promise.resolve()).catch(() => {}).then(async () => {
+    if (await showImage(space, file)) return;
     const editor = await ensureEditor(space, cwd);
     const open = `function(a)
   if vim.fn.filereadable(a[1])~=1 then error('File is no longer available') end

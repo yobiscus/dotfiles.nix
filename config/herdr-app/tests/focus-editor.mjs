@@ -12,6 +12,8 @@ const lifecycle = readFileSync(new URL("lifecycle.lua", root), "utf8");
 const raw = "spffffffffffffffffffffffffffffffff";
 const space = { id: `box/${raw}`, machine: "box", folder: "/work", active: true, tabs: [{ id: "w1", active: true }] };
 const calls = [], commands = [], toasts = [];
+const imageFile = "/work/src/Alaska - Lamplugh Glacier";
+const previewWrites = [];
 const ok = stdout => ({ code: 0, stdout, stderr: "" });
 const missing = { code: 3, stdout: "", stderr: "missing" };
 const context = createContext({});
@@ -30,6 +32,11 @@ const exports = {
     closeOverlay: () => {}, notify: item => toasts.push(item), run: (...args) => commands.push(args),
     readTextFile: async path => path.endsWith("lifecycle.lua") ? lifecycle : disk,
     writeTextFile: async (file, text, expected) => {
+      if (file.startsWith("/config/data/focus-preview/")) {
+        assert.equal(expected, null);
+        previewWrites.push([file, text]);
+        return;
+      }
       assert.equal(file, "/config/layouts/focus.json");
       assert.equal(disk, expected);
       disk = text;
@@ -43,11 +50,16 @@ const exports = {
     },
     exec: async (program, args, opts) => {
       calls.push([program, Array.from(args), { ...opts }]);
+      if (program === "mkdir" || program === "rm" || program === "sh" && !opts?.on) return ok("");
       assert.equal(opts.on, "box");
+      if (program === "file") return ok(args.at(-1) === imageFile ? "image/jpeg\n" : "text/plain\n");
+      if (program === "stat") return ok("stamp\n");
       if (program === "mktemp") return ok("/socket\n");
       if (program === "nvim" || args[2] === "focus-nvim" && args[1].includes("attempt")) return ok("1");
       assert.equal(program, "sh");
+      if (args[2] === "focus-preview") return ok("/9j/2Q==\n");
       assert.equal(opts.cwd, "/work/src");
+      if (args[3] === "./Alaska - Lamplugh Glacier") return ok(`${imageFile}\n`);
       return args[3] === "./it's here.ts" ? ok("/work/src/it's here.ts\n") : missing;
     },
   },
@@ -74,6 +86,7 @@ const link = await load("./link.js");
 const picker = await load("./picker.js");
 const { recoverableEditors } = await load("./recovery.js");
 const { default: SpaceEditor } = await load("./main.js");
+const { Preview } = await load("./preview.js");
 const { default: Files } = await load("../../focus-files.js");
 const { filesFocus } = await load("../../focus-files-context.js");
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -91,6 +104,29 @@ const click = {
   source: { machine: "box", space: space.id, cwd: "/work/src" },
   link: { kind: "file", raw: "./it's here.ts:8:4", line: 8, column: 4 },
 };
+assert.equal(await link.handleLink({ ...click, link: { kind: "file", raw: "./Alaska - Lamplugh Glacier" } }), "handled");
+assert.equal(launchCount, 0);
+assert.deepEqual(plain(editor.previewImageFor(space)), { space: space.id, path: imageFile, kind: "jpg", mime: "image/jpeg" });
+assert.equal(editor.previewImageFor({ id: "other" }), null);
+assert.ok(commands.some(([cmd, args]) => cmd === "layout.select" && args.child === editor.editorPreview));
+assert.ok(commands.some(([cmd, args]) => cmd === "layout.show" && args.id === editor.editorPanel));
+const imageLayout = JSON.parse(disk);
+editor.findNode(imageLayout, editor.editorPanel).hidden = false;
+editor.findNode(imageLayout, editor.editorStack).active = editor.editorPreview;
+disk = JSON.stringify(imageLayout);
+let refresh;
+const preview = new Preview({ timer: { every() {} }, spawn: task => { refresh = task({ notify() {} }); } });
+await refresh;
+assert.match(preview.data.image, /^data\/focus-preview\/.*\.jpg$/);
+assert.deepEqual(previewWrites.map(([, bytes]) => bytes), ["/9j/2Q=="]);
+assert.ok(calls.some(([tool, args, opts]) => tool === "sh" && args[2] === "focus-preview" && args[3] === imageFile && opts.on === "box"));
+assert.ok(calls.every(([tool]) => tool !== "hc" && tool !== "nvim"));
+await preview.close();
+editor.hide(space);
+assert.equal(editor.previewImageFor(space), null);
+disk = JSON.stringify(tree);
+commands.length = 0;
+
 assert.equal(await link.handleLink(click), "handled");
 assert.deepEqual(toasts, []);
 assert.equal(launchCount, 1);

@@ -3,7 +3,7 @@ import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { checking, closeOverlay, focused, hc, layout, nextCommand, panes, props, run, theme, window } from "herdr";
 import {
   activeSpace, context, currentSpace, editorFor, editorPanel, editorPreview, editorSource, editorStack,
-  editorVisible, findNode, hide, mount, openFile, reconcileEditors, rememberedEditor, rememberEditor,
+  editorVisible, findNode, hide, mount, openFile, previewImageFor, reconcileEditors, rememberedEditor, rememberEditor,
   report, requestPreview, resolveFile, show, toggle,
 } from "./editor.js";
 import { Picker, togglePicker } from "./picker.js";
@@ -77,8 +77,8 @@ export default class SpaceEditor extends View {
   }
 
   focusEditor() {
-    if (!editorFor(activeSpace())) return;
-    run("focus-editor.focus-source");
+    const space = activeSpace();
+    if (editorFor(space)) run(previewImageFor(space) ? "focus-editor.toggle" : "focus-editor.focus-source");
   }
 
   navigate(command) {
@@ -103,17 +103,24 @@ export default class SpaceEditor extends View {
     const tree = layout(), space = activeSpace();
     const source = findNode(tree, editorSource), stack = findNode(tree, editorStack);
     const address = editorFor(space)?.address ?? null;
+    const image = previewImageFor(space);
     const visible = editorVisible(tree), focus = focused();
     if (focus?.pane && focus.tab) this.lastPane.set(focus.tab, focus.pane);
     if (!stack) return;
     // Migrate the shown editor once for installations with a global toggle.
-    if (space && !this.space && rememberedEditor(space) === undefined && visible && address
+    if (space && !image && !this.space && rememberedEditor(space) === undefined && visible && address
       && source?.content?.terminal === address) rememberEditor(space, address);
     if (this.space && this.space !== space?.id) {
       if (this.focusSpace !== space?.id) this.focusSpace = undefined;
-      if (source && stack.active !== editorSource) run("layout.select", { stack: editorStack, child: editorSource });
+      if (!image && source && stack.active !== editorSource) run("layout.select", { stack: editorStack, child: editorSource });
     }
     this.space = space?.id;
+    if (image) {
+      this.focusSpace = undefined;
+      if (stack.active !== editorPreview) run("layout.select", { stack: editorStack, child: editorPreview });
+      if (!visible) run("layout.show", { id: editorPanel });
+      return;
+    }
     const wanted = space && address && rememberedEditor(space) === address;
     if (!wanted) {
       if (visible) run("layout.hide", { id: editorPanel });
@@ -154,17 +161,21 @@ export default class SpaceEditor extends View {
     const edge = editor && focused()?.terminal === editor.address && window()?.active !== false ? t.accent : t.border;
     if (this.mode === "edge" || this.mode === "footer") return div().size_full().bg(edge);
     if (this.mode === "header") {
+      const image = previewImageFor(space);
       const source = findNode(layout(), editorStack)?.active !== editorPreview;
+      const icon = image ? svg("mods/files/file.svg").text_color(t.dim) : svg("mods/workspace-chrome/terminal.svg").text_color(t.dim);
+      const subtitle = image ? image.path.split("/").at(-1) : editor?.foreground?.cwd || editor?.cwd || space?.folder || "";
       const button = (id, label, action) => div().id(id).px(7).py(3).rounded(4).cursor_pointer()
         .text_color(t.muted).hover(el => el.bg(t.hover).text_color(t.foreground)).on_click(action).child(label);
       const header = h_flex().size_full().items_center().gap(8).px(10).border_b(1).border_color(t.border).text_size(12)
         .on_click(() => this.focusEditor())
-        .child(svg("mods/workspace-chrome/terminal.svg").size(14).flex_none().text_color(t.dim))
-        .child(div().font_medium().text_color(t.foreground).child("Neovim"))
-        .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(editor?.foreground?.cwd || editor?.cwd || space?.folder || ""))
-        .when(Boolean(editor), row => row.child(button("focus-editor-swap", source ? "Preview" : "Source", (_event, cx) => {
+        .child(icon.size(14).flex_none())
+        .child(div().font_medium().text_color(t.foreground).child(image ? "Image preview" : "Neovim"))
+        .child(div().flex_1().min_w(0).truncate().text_color(t.dim).child(subtitle))
+        .when(Boolean(editor), row => row.child(button("focus-editor-swap", image ? "Neovim" : source ? "Preview" : "Source", (_event, cx) => {
           cx.stop_propagation();
-          if (source) {
+          if (image) run("focus-editor.toggle");
+          else if (source) {
             requestPreview();
             run("layout.select", { stack: editorStack, child: editorPreview });
           } else run("focus-editor.focus-source");
@@ -172,7 +183,7 @@ export default class SpaceEditor extends View {
         .child(button("focus-editor-hide", svg("mods/pane/close.svg").size(14), (_event, cx) => {
           cx.stop_propagation();
           hide();
-        }).tooltip("Hide Neovim"));
+        }).tooltip(image ? "Close image preview" : "Hide Neovim"));
       return div().size_full().rounded_t(10).bg(t.background).overflow_hidden().border_t(1).border_l(1).border_r(1).border_color(edge).child(header);
     }
     if (this.mode === "empty") {
