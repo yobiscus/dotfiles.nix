@@ -1,7 +1,7 @@
 import { View, div } from "gpui-kit";
 import { h_flex, v_flex, InputState } from "gpui-base";
 import { spaces, panes, agents, terminals, machines, shared, setShared, run, props, theme, openOverlay, nextCommand, window } from "herdr";
-import { KEY, normalize, owner, panelSpaces, viewOf, foldKey, move, reorder, undoMove, creation, summary, RANK } from "./model.js";
+import { KEY, normalize, owner, panelSpaces, viewOf, foldKey, move, reorder, undoMove, creation, summary, summarizeSpaces, RANK } from "./model.js";
 import GitMetadata, { location } from "./git.js";
 import { initDialog, noteClosed, renderDialog, toggleNote } from "./dialogs.js";
 import { renderSidebar } from "./sidebar.js";
@@ -15,6 +15,7 @@ export default class Focus extends View {
     if (mode) { initDialog(this, cx); return; }
     this.handle = cx.focus_handle();
     this.git = new GitMetadata();
+    this.panelScrolls = new Map();
     this.selected = new Set();
     this.anchor = null;
     this.drag = null;
@@ -78,6 +79,7 @@ export default class Focus extends View {
     const data = this.data;
     const list = panelSpaces(data, spaces(), query && searchAll ? "all" : panel);
     const words = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return list;
     return list.filter(s => {
       const git = this.git.get(s, this.live?.panes ?? panes());
       const text = [s.name, s.machine ?? "local", s.folder, s.branch, git?.branch, data.notes[s.id],
@@ -95,6 +97,11 @@ export default class Focus extends View {
   sync() {
     if (this.panelPicking && !this.handle.is_focused()) this.panelPicking = false;
     const sp = spaces(), raw = shared(KEY), data = normalize(raw, sp);
+    for (const [id, scroll] of this.panelScrolls) {
+      if (id === "all" || data.panels.some(panel => panel.id === id)) continue;
+      this.panelScrolls.delete(id);
+      scroll.release();
+    }
     let changed = !raw || data.active !== raw.active || data.defaultPanel !== raw.defaultPanel
       || data.order.length !== raw.order?.length || sp.some(s => data.members[s.id] !== raw.members?.[s.id]);
     const active = sp.find(s => s.active);
@@ -345,8 +352,7 @@ export default class Focus extends View {
     }
     if (props()?.mode) return renderDialog(this);
     this.live = { spaces: spaces(), panes: panes(), machines: machines() };
-    const liveAgents = agents(), liveTerminals = terminals();
-    this.summaries = new Map(this.live.spaces.map(s => [s.id, summary(s, liveAgents, liveTerminals)]));
+    this.summaries = summarizeSpaces(this.live.spaces, agents(), terminals());
     this.sync();
     this.renderData = this.data;
     return renderSidebar(this, cx);

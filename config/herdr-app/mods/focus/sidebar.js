@@ -1,5 +1,5 @@
 import { div } from "gpui-kit";
-import { h_flex, v_flex, Input } from "gpui-base";
+import { h_flex, v_flex, Input, ScrollHandle } from "gpui-base";
 import { spaces, theme, run } from "herdr";
 import { owner, panelSpaces, viewOf, foldKey, LABEL } from "./model.js";
 import { location } from "./git.js";
@@ -86,7 +86,6 @@ function spaceRow(view, space, compact, displayed) {
     .on_mouse_move((e, cx) => view.hoverDrop(e, target, cx))
     .on_mouse_up("left", (e, cx) => view.release(space, e, cx, target))
     .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); view.context(space, cx); })
-    .on_hover((on, cx) => { if (view.hovered === space.id || on) { view.hovered = on ? space.id : null; cx.notify(); } })
     .when(compact, el => el.justify_center())
     .child(h_flex().id(`focus-status-${displayed}-${space.id}`).h(18).gap(3).flex_none().items_center().justify_center()
       .when(compact && counter, el => el.flex_col().h(SPACE_ROW_HEIGHT).gap(0))
@@ -164,25 +163,26 @@ function details(view) {
 export function renderSidebar(view) {
   const data = view.renderData, t = theme(), compact = view.width !== undefined && view.width < 160, panel = view.preview ?? data.active;
   const named = data.panels.find(p => p.id === panel), visible = view.visible();
-  // ponytail: keep each scroll area mounted, with inactive viewports clipped to zero.
-  // Removing it discards GPUI's scroll state. All + exclusive panels costs
-  // O(n) rows; switch to virtualization when Herdr supports item drag handlers.
-  const lists = ["all", ...data.panels.map(p => p.id)].map(id => {
-    const active = id === panel, saved = viewOf(data, id), folded = saved.folded ?? {};
-    const members = active ? visible : view.visible(id, saved.query ?? "", saved.searchAll ?? false);
-    const query = active ? (view.preview ? "" : view.query) : saved.query ?? "";
-    const hosts = [...new Set([...members.map(s => s.machine ?? null),
-      ...(id === "all" && !query ? view.live.machines.map(m => m.name) : [])])]
-      .sort((a, b) => a === null ? -1 : b === null ? 1 : a.localeCompare(b));
-    const elements = hosts.flatMap(name => {
-      const mine = members.filter(s => (s.machine ?? null) === name);
-      return [machineRow(view, name, mine, compact, id), ...(!folded[foldKey(name)] ? mine.map(s => spaceRow(view, s, compact, id)) : [])];
-    });
-    return div().id(`focus-list-holder-${id}`).w_full().relative()
-      .when(active, el => el.flex_1().min_h(0))
-      .when(!active, el => el.h(0).flex_none().overflow_hidden())
-      .child(v_flex().id(`focus-list-${id}`).size_full().px(compact ? 3 : 4).overflow_y_scrollbar().children(elements));
+  const folded = viewOf(data, panel).folded ?? {}, query = view.preview ? "" : view.query;
+  const byMachine = Map.groupBy(visible, space => space.machine ?? null);
+  const hosts = [...new Set([...byMachine.keys(),
+    ...(panel === "all" && !query ? view.live.machines.map(machine => machine.name) : [])])]
+    .sort((a, b) => a === null ? -1 : b === null ? 1 : a.localeCompare(b));
+  const rows = hosts.flatMap(name => {
+    const members = byMachine.get(name) ?? [];
+    return [machineRow(view, name, members, compact, panel),
+      ...(!folded[foldKey(name)] ? members.map(space => spaceRow(view, space, compact, panel)) : [])];
   });
+  const scroll = view.panelScrolls.get(panel);
+  const list = div().id(`focus-list-holder-${panel}`).w_full().relative().flex_1().min_h(0)
+    // Herdr creates retained handles during events. Keep them across panel switches.
+    .when(!scroll, el => el.on_size_change((_size, cx) => {
+      if (view.panelScrolls.has(panel)) return;
+      view.panelScrolls.set(panel, ScrollHandle.new());
+      cx.notify();
+    }))
+    .child(v_flex().id(`focus-list-${panel}`).size_full().px(compact ? 3 : 4).overflow_y_scrollbar()
+      .when(scroll, el => el.track_scroll(scroll)).children(rows));
   return v_flex().id("focus-sidebar").size_full().min_h(0).bg(t.chrome).text_color(t.foreground)
     .track_focus(view.handle).on_key_down((e, cx) => view.onKey(e, cx))
     .on_size_change((size, cx) => { if (view.width !== size.width) { view.width = size.width; cx.notify(); } })
@@ -211,7 +211,7 @@ export function renderSidebar(view) {
     .when(view.selected.size > 1 && !compact, el => el.child(h_flex().px(16).h(29).gap(6).items_center().text_size(11).text_color(t.muted)
       .child(div().flex_1().child(`${view.selected.size} spaces selected · drag onto a panel`))
       .child(div().id("focus-selection-clear").cursor_pointer().on_click((_e, cx) => { view.selected.clear(); cx.notify(); }).child("Clear"))))
-    .child(v_flex().id("focus-lists").flex_1().min_h(0).w_full().relative().children(lists)
+    .child(v_flex().id("focus-lists").flex_1().min_h(0).w_full().relative().child(list)
       .when(!visible.length && (panel !== "all" || !!view.query || !view.live.machines.length), el => el.child(v_flex().id("focus-list-empty").absolute().inset_0().items_center().justify_center().gap(9).px(18)
       .child(icon(view.query ? "search" : named?.icon ?? "all", 24).text_color(t.dim))
       .when(!compact, el => el.child(div().text_size(12).text_color(t.muted).child(view.query ? "No matching spaces" : "A little room to focus"))

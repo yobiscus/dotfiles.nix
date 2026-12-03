@@ -39,6 +39,7 @@ async function setup() {
       if (key === "id") return id => { node.id = id; return builder; };
       if (key === "tooltip") return text => { node.tooltip = text; return builder; };
       if (key === "text_color") return color => { node.textColor = color; return builder; };
+      if (key === "track_scroll") return scroll => { node.scroll = scroll; return builder; };
       if (key.startsWith("on_")) return (...args) => { node.handlers[`${key}${args.length === 2 ? `:${args[0]}` : ""}`] = args.at(-1); return builder; };
       return () => builder;
     } });
@@ -54,6 +55,7 @@ async function setup() {
     "gpui-kit": { View: class {}, div: element, svg: element },
     "gpui-base": { h_flex: element, v_flex: element, InputState: { new: input }, Input: { new: element },
       TextareaState: { new: input }, Textarea: { new: element },
+      ScrollHandle: { new: () => ({ release() { this.released = true; } }) },
       VirtualListScrollHandle: { new: () => ({ scroll_to_item() {}, scroll_to_bottom() {} }) },
       v_virtual_list(id, count, sizes, key, render) { return element().id(id).children(render({ start: 0, end: count }, cx)); },
     },
@@ -143,6 +145,13 @@ test("space rows expose status and metadata with machine groups and no Agents se
   const { find } = await setup();
   for (const id of ["focus-panel-all", "focus-panel-work", "focus-space-all-a", "focus-machine-all-local", "focus-machine-all-remote-remote", "focus-status-all-a", "focus-details"]) assert.ok(find(id));
   assert.equal(find("agents"), null);
+});
+
+test("blank searches skip metadata and space rows use native hover", async () => {
+  const { view, find } = await setup();
+  assert.equal(find("focus-space-all-a").node.handlers.on_hover, undefined);
+  view.git.get = () => assert.fail("Blank search should not read Git metadata");
+  assert.deepEqual(plain(view.visible("all", "  ").map(space => space.id)), ["a", "c", "remote/a"]);
 });
 
 test("space counters follow attention, work, results, and idle before showing no agents", async () => {
@@ -471,8 +480,32 @@ test("panel switches retain selection and independent machine folds", async () =
   assert.equal(m.viewOf(view.data, "research").folded[""], undefined);
 });
 
+test("only the displayed panel builds rows and its scroll handle survives switching", async () => {
+  const { view, model, cx, find, fire } = await setup();
+  fire("focus-list-holder-all", "on_size_change");
+  const allScroll = find("focus-list-all").node.scroll;
+  assert.ok(allScroll);
+  assert.equal(find("focus-list-work"), null);
+
+  view.selectPanel("work", cx);
+  fire("focus-list-holder-work", "on_size_change");
+  const workScroll = find("focus-list-work").node.scroll;
+  assert.ok(workScroll);
+  assert.notEqual(workScroll, allScroll);
+  assert.equal(find("focus-list-all"), null);
+  assert.ok(find("focus-panel-all"));
+
+  view.selectPanel("all", cx);
+  assert.equal(find("focus-list-all").node.scroll, allScroll);
+  view.selectPanel("work", cx);
+  assert.equal(find("focus-list-work").node.scroll, workScroll);
+  view.commit(model.removePanel(view.data, "work", "priority"));
+  view.render(cx);
+  assert.equal(workScroll.released, true);
+});
+
 test("sub-agent input requests reach their space's summary without duplicating agents", async () => {
-  const { model: m, env, find } = await setup();
+  const { model: m, env, view, cx, find } = await setup();
   env.terminals = [{ address: "build", parent: "remote/t1", state: "live", status: null }];
   assert.equal(m.summary(env.sp[1], env.agents, env.terminals).list.length, 1);
   assert.equal(find("focus-status-count-all-remote/a"), null);
@@ -485,6 +518,9 @@ test("sub-agent input requests reach their space's summary without duplicating a
   const info = m.summary(env.sp[1], env.agents, env.terminals);
   assert.equal(info.status, "blocked"); assert.equal(info.counts.blocked, 1); assert.equal(info.counts.working, 2);
   assert.equal(info.counts.idle, 1); assert.equal(info.list.length, 4);
+  view.render(cx);
+  assert.deepEqual([...view.info(env.sp[1]).list.map(agent => agent.address)], ["remote/t1", "child", "finished", "nested"]);
+  assert.equal(view.info(env.sp[0]).list.length, 1);
 });
 
 test("notes save against the explicitly targeted space and cancel leaves them unchanged", async () => {

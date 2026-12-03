@@ -96,8 +96,8 @@ herdr-app do layout.switch '{"name":"focus"}'
 
 The installer preserves the bundled layouts and merges only Focus's key
 bindings into a regular key file. The mod follows Herdr's selected theme.
-Its retained scroll lists support drag handlers and keep separate native
-scroll positions per panel; row construction is linear in the number of spaces.
+The sidebar builds the active panel's rows and keeps a separate native scroll
+handle for each panel. The rows support dragging spaces between panels.
 
 The layers icon beside **Lazygit** or `Ctrl+Space`, then `Shift+O`,
 toggles whether the panes show the Focus wallpaper. Focus warps, blurs, and

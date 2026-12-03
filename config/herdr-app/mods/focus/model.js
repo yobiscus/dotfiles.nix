@@ -92,11 +92,21 @@ export function creation(data, active) {
 }
 
 export function summary(space, agents, terminals) {
-  let list = agents.filter(a => a.space === space.id);
+  return summarizeSpaces([space], agents, terminals).get(space.id);
+}
+
+export function summarizeSpaces(spaces, agents, terminals) {
+  const bySpace = Map.groupBy(agents, agent => agent.space);
+  const byParent = Map.groupBy(terminals.filter(terminal => terminal.state === "live"), terminal => terminal.parent);
+  return new Map(spaces.map(space => [space.id, summarize(space, bySpace.get(space.id) ?? [], byParent)]));
+}
+
+function summarize(space, agents, byParent) {
+  let list = [...agents];
   const seen = new Set(list.map(a => a.address));
   for (let i = 0; i < list.length; i++) {
-    for (const t of terminals) {
-      if (t.parent !== list[i].address || t.state !== "live" || seen.has(t.address)) continue;
+    for (const t of byParent.get(list[i].address) ?? []) {
+      if (seen.has(t.address)) continue;
       seen.add(t.address);
       list.push({ ...t, child: true, status: t.status === "error" ? "blocked" : t.status === "done" ? "idle" : t.status });
     }
