@@ -93,6 +93,13 @@ already contain files or symlinks. Install required applications separately.
 On macOS, this only places the config files; review or adapt them for the apps
 you use.
 
+## Desktop wallpaper
+
+**Super+Y** opens Waypaper with the local `~/Pictures/Wallpapers` library and
+the bundled wallpapers. Selecting an image sets it on the connected monitors,
+regenerates the Matugen palette, and saves the selection for the next login.
+You can also pass an image path directly to `python3 scripts/wallpaper.py`.
+
 ## OpenSSH server
 
 On Ubuntu, [scripts/setup/openssh.sh](scripts/setup/openssh.sh) installs and
