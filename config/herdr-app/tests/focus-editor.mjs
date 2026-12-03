@@ -194,6 +194,8 @@ assert.deepEqual(workPanes.children.map(child => child.id), ["focus-content", "f
 assert.equal(workPanes.size?.px, undefined);
 assert.equal(workPanes.children[0].size?.px, undefined);
 assert.equal(typeof workPanes.children[1].size?.px, "number");
+assert.equal(workPanes.children[1].radius, 10);
+assert.deepEqual(workPanes.children[1].border, { width: 1, color: "border" });
 assert.equal(typeof filesPanel.size?.px, "number");
 assert.deepEqual(editor.findNode(filesPanel, "panel-body").children.map(child => child.id), ["files"]);
 await editor.openFile(space, "/work/README.md", { preview: true });

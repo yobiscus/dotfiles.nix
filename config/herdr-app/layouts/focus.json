@@ -148,6 +148,8 @@
                   "hidden": true,
                   "radius": 10,
                   "background": "popover",
+                  "border": { "width": 1, "color": "border" },
+                  "focus": { "border": { "width": 1, "color": "accent" } },
                   "resizable": false,
                   "size": { "px": 420 },
                   "min": 280,
@@ -160,46 +162,21 @@
                       "content": { "mod": "focus-editor", "props": { "mode": "header" } }
                     },
                     {
-                      "type": "row",
-                      "id": "focus-editor-frame-body",
-                      "resizable": false,
+                      "id": "focus-editor-body",
+                      "type": "stack",
+                      "active": "focus-editor-source",
                       "children": [
                         {
-                          "id": "focus-editor-left-edge",
+                          "id": "focus-editor-source",
                           "type": "block",
-                          "size": { "px": 1 },
-                          "content": { "mod": "focus-editor", "props": { "mode": "edge" } }
+                          "content": { "mod": "focus-editor", "props": { "mode": "empty" } }
                         },
                         {
-                          "id": "focus-editor-body",
-                          "type": "stack",
-                          "active": "focus-editor-source",
-                          "children": [
-                            {
-                              "id": "focus-editor-source",
-                              "type": "block",
-                              "content": { "mod": "focus-editor", "props": { "mode": "empty" } }
-                            },
-                            {
-                              "id": "focus-editor-preview",
-                              "type": "block",
-                              "content": { "mod": "focus-editor", "props": { "mode": "preview" } }
-                            }
-                          ]
-                        },
-                        {
-                          "id": "focus-editor-right-edge",
+                          "id": "focus-editor-preview",
                           "type": "block",
-                          "size": { "px": 1 },
-                          "content": { "mod": "focus-editor", "props": { "mode": "edge" } }
+                          "content": { "mod": "focus-editor", "props": { "mode": "preview" } }
                         }
                       ]
-                    },
-                    {
-                      "id": "focus-editor-footer",
-                      "type": "block",
-                      "size": { "px": 1 },
-                      "content": { "mod": "focus-editor", "props": { "mode": "footer" } }
                     }
                   ]
                 }

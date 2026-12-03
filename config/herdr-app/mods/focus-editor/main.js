@@ -1,6 +1,6 @@
 import { View, div, svg } from "gpui-kit";
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
-import { checking, closeOverlay, focused, hc, layout, nextCommand, panes, props, run, theme, window } from "herdr";
+import { checking, closeOverlay, focused, hc, layout, nextCommand, panes, props, run, theme } from "herdr";
 import {
   activeSpace, context, currentSpace, editorFor, editorPanel, editorPreview, editorSource, editorStack,
   editorVisible, findNode, hide, mount, openFile, previewImageFor, reconcileEditors, rememberedEditor, rememberEditor,
@@ -158,8 +158,6 @@ export default class SpaceEditor extends View {
     if (this.view) return this.view.render(t, cx);
     if (this.mode === "recovery") return this.renderRecovery(t);
     const space = activeSpace(), editor = editorFor(space);
-    const edge = editor && focused()?.terminal === editor.address && window()?.active !== false ? t.accent : t.border;
-    if (this.mode === "edge" || this.mode === "footer") return div().size_full().bg(edge);
     if (this.mode === "header") {
       const image = previewImageFor(space);
       const source = findNode(layout(), editorStack)?.active !== editorPreview;
@@ -184,7 +182,7 @@ export default class SpaceEditor extends View {
           cx.stop_propagation();
           hide();
         }).tooltip(image ? "Close image preview" : "Hide Neovim"));
-      return div().size_full().rounded_t(10).bg(t.background).overflow_hidden().border_t(1).border_l(1).border_r(1).border_color(edge).child(header);
+      return div().size_full().rounded_t(9).bg(t.background).overflow_hidden().child(header);
     }
     if (this.mode === "empty") {
       return div().id("focus-editor-start").p(12).cursor_pointer().text_color(t.muted).child("Start Neovim")
