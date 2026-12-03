@@ -1,4 +1,4 @@
-import { View, div, svg } from "gpui-kit";
+import { View, div, image as img, svg } from "gpui-kit";
 import { h_flex, ScrollHandle, v_flex } from "gpui-base";
 import { checking, closeOverlay, focused, hc, layout, nextCommand, panes, props, run, theme } from "herdr";
 import {
@@ -161,7 +161,7 @@ export default class SpaceEditor extends View {
     if (this.mode === "header") {
       const image = previewImageFor(space);
       const source = findNode(layout(), editorStack)?.active !== editorPreview;
-      const icon = image ? svg("mods/files/file.svg").text_color(t.dim) : svg("mods/workspace-chrome/terminal.svg").text_color(t.dim);
+      const icon = image ? svg("mods/files/file.svg").text_color(t.dim) : img("focus-icons/neovim.png");
       const subtitle = image ? image.path.split("/").at(-1) : editor?.foreground?.cwd || editor?.cwd || space?.folder || "";
       const button = (id, label, action) => div().id(id).px(7).py(3).rounded(4).cursor_pointer()
         .text_color(t.muted).hover(el => el.bg(t.hover).text_color(t.foreground)).on_click(action).child(label);

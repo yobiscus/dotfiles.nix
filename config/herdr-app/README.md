@@ -165,6 +165,10 @@ reloads saved Markdown and images as they change. Image previews read from
 the core that owns the space and render in the desktop app. Remote images
 up to 4 MiB are copied to the local preview cache while in use.
 
+The Neovim mark is by Jason Long and uses the
+[CC BY 3.0 license](https://creativecommons.org/licenses/by/3.0/). Focus
+uses the PNG shipped with Neovim.
+
 The installer generates a writable `layouts/focus.json` from the checkout
 template and adds the editor controls to copies of Herdr's Files and Tabs
 mods. Run `install-focus.py` after changing the layout or editor mod, or
