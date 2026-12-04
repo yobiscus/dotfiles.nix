@@ -147,7 +147,7 @@
                   "type": "column",
                   "hidden": true,
                   "radius": 10,
-                  "background": "popover",
+                  "background": "raised",
                   "border": { "width": 1, "color": "border" },
                   "focus": { "border": { "width": 1, "color": "accent" } },
                   "resizable": false,

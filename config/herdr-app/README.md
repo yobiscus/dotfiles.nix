@@ -114,7 +114,7 @@ Both modes use the same Matugen palette. Matugen
 regenerates `~/.config/herdr-app/themes/focus.json` and `focus-opaque.json`
 when you regenerate the desktop wallpaper palette. The last two digits of
 `chrome`, `surface`, `raised`, and `popover` in the template set the
-opacity of the sidebar, Files, terminal panes, and editor respectively.
+opacity of the sidebar, Files, terminal and Neovim panes, and menus respectively.
 The tab bar and gutters show the Herdr wallpaper in both modes.
 
 Validation:
