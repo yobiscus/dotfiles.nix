@@ -136,8 +136,9 @@ quits the editor as soon as its buffers are saved. If edits are pending, Herdr
 shows a notice that opens the editor so you can save or discard them. Click
 the red count beside **Neovim** or choose **Recover Neovim editors** from the
 command palette (`Ctrl+Shift+P`) to reopen it later. Each editing host needs
-Neovim on the core's `PATH`. The cleanup watcher finds `hc` on Neovim's
-`PATH` or at `~/.local/bin/hc`.
+Neovim on the core's `PATH`. The `<leader>ff` file finder also needs `fzf` on
+that host. The cleanup watcher finds `hc` on Neovim's `PATH` or at
+`~/.local/bin/hc`.
 
 | Key or action | Result |
 | --- | --- |
