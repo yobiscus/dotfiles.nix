@@ -1,9 +1,9 @@
 #!/bin/bash
 
-if [[ $1 != reload ]]; then
-    echo 'Error: unexpected command "$1"' >&2
+if [[ ${1-} != reload ]]; then
+    printf 'Usage: %s reload\n' "$0" >&2
     exit 1
 fi
 
-pkill -fx waybar
-hyprctl eval 'hl.exec_cmd("waybar")' >/dev/null
+pkill -USR2 -u "$EUID" -x 'waybar|\.waybar-wrapped' ||
+    hyprctl eval 'hl.exec_cmd("waybar")' >/dev/null
