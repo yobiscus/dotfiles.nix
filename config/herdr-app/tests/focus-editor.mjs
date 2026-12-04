@@ -11,6 +11,7 @@ const template = readFileSync(new URL("../layouts/focus.json", import.meta.url),
 const lifecycle = readFileSync(new URL("lifecycle.lua", root), "utf8");
 const raw = "spffffffffffffffffffffffffffffffff";
 const space = { id: `box/${raw}`, machine: "box", folder: "/work", active: true, tabs: [{ id: "w1", active: true }] };
+const otherSpace = { id: "box/w2", machine: "box", folder: "/other", active: false, tabs: [{ id: "w2", active: true }] };
 const calls = [], commands = [], toasts = [];
 const imageFile = "/work/src/Alaska - Lamplugh Glacier";
 const previewWrites = [];
@@ -26,7 +27,7 @@ const exports = {
   "gpui-base": { h_flex: null, v_flex: null, Input: null, InputState: null, ScrollHandle: null, TextView: null },
   herdr: {
     appHome: () => "/config", shared: name => preferences[name], setShared: (name, value) => { preferences[name] = value; },
-    spaces: () => [space], panes: () => paneList, agents: () => [],
+    spaces: () => [space, otherSpace], panes: () => paneList, agents: () => [],
     focused: () => focus, terminals: () => terminalList, layout: () => JSON.parse(disk), window: () => null,
     checking: () => false, nextCommand: () => {}, openOverlay: () => {}, props: () => null, theme: () => null,
     closeOverlay: () => {}, notify: item => toasts.push(item), run: (...args) => commands.push(args),
@@ -160,7 +161,6 @@ io.write(vim.json.encode({
 assert.ok(commands.some(([cmd]) => cmd === "layout.show"));
 assert.equal(await link.handleLink(click), "handled");
 assert.equal(launchCount, 1);
-const otherSpace = { ...space, id: "box/w2" };
 editor.rememberEditor(otherSpace, "box/t9");
 editor.hide(otherSpace);
 assert.equal(editor.rememberedEditor(otherSpace), null);
@@ -201,6 +201,7 @@ assert.equal(typeof filesPanel.size?.px, "number");
 assert.deepEqual(editor.findNode(filesPanel, "panel-body").children.map(child => child.id), ["files"]);
 await editor.openFile(space, "/work/README.md", { preview: true });
 assert.ok(commands.some(([cmd, args]) => cmd === "layout.select" && args.child === "focus-editor-preview"));
+assert.equal(editor.rememberedMode(space), editor.editorPreview);
 const controller = new SpaceEditor();
 controller.lastPane = new Map();
 const closed = { ...known, address: "box/t10", labels: { ...known.labels, "focus.editor.closed": "unsaved" } };
@@ -220,6 +221,42 @@ disk = JSON.stringify(shown);
 controller.sync({});
 assert.deepEqual(plain(commands.at(-1)), ["pane.focus", { terminal: known.address }]);
 
+await controller.command("preview", {});
+assert.equal(editor.rememberedMode(space), editor.editorPreview);
+assert.deepEqual(plain(commands.at(-1)), ["layout.select", { stack: editor.editorStack, child: editor.editorPreview }]);
+const otherEditor = { ...known, address: "box/t9", labels: { ...known.labels, "focus.editor": "w2" } };
+terminalList.push(otherEditor);
+editor.rememberEditor(otherSpace, otherEditor.address);
+const mounted = editor.findNode(shown, editor.editorSource);
+space.active = false;
+otherSpace.active = true;
+mounted.content.terminal = otherEditor.address;
+stack.active = editor.editorPreview;
+disk = JSON.stringify(shown);
+await controller.command("focus-source", {});
+assert.equal(editor.rememberedMode(otherSpace), editor.editorSource);
+assert.deepEqual(plain(commands.at(-1)), ["layout.select", { stack: editor.editorStack, child: editor.editorSource }]);
+
+space.active = true;
+otherSpace.active = false;
+stack.active = editor.editorSource;
+disk = JSON.stringify(shown);
+const pendingMount = [];
+controller.sync({ spawn: task => pendingMount.push(task()) });
+assert.equal(pendingMount.length, 1);
+await pendingMount[0];
+assert.equal(editor.findNode(JSON.parse(disk), editor.editorSource).content.terminal, known.address);
+controller.sync({});
+assert.equal(editor.rememberedMode(space), editor.editorPreview);
+assert.deepEqual(plain(commands.at(-1)), ["layout.select", { stack: editor.editorStack, child: editor.editorPreview }]);
+editor.hide(space);
+assert.equal(editor.rememberedMode(space), editor.editorPreview);
+commands.length = 0;
+await editor.show(space);
+assert.ok(commands.some(([cmd, args]) => cmd === "layout.select" && args.child === editor.editorPreview));
+assert.ok(commands.every(([cmd]) => cmd !== "focus-editor.focus-source"));
+assert.equal(launchCount, 1);
+
 const files = new Map(["/work/a file.md", "/work/src/main.rs", "/work/src/util.rs"].map(file => [file, { file }]));
 assert.deepEqual(plain(picker.screenPaths("see ./main.rs:12:3 and `./util.rs`; ./main.rs:22", "/work/src", files)), [
   { file: "/work/src/main.rs", line: 22 }, { file: "/work/src/util.rs" },
@@ -235,4 +272,4 @@ assert.equal(picker.matches({ all, recent: [] }, "smr")[0].file, "/work/src/main
 assert.equal(editor.previewKind("/x/README.MDX"), "markdown");
 assert.equal(editor.previewKind("/x/diagram.SVG"), "svg");
 assert.equal(editor.previewKind("/x/src/main.rs"), null);
-console.log("PASS: remote links, per-space editor visibility, editor reuse, lifecycle, Files root and action, picker, and preview formats");
+console.log("PASS: remote links, per-space editor visibility and mode, editor reuse, lifecycle, Files, picker, and previews");

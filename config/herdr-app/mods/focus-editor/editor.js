@@ -7,6 +7,7 @@ export const editorSource = "focus-editor-source";
 export const editorPreview = "focus-editor-preview";
 export const previewRequest = "focus-editor.preview-request";
 export const editorVisibility = "focus-editor.visibility";
+const editorMode = "focus-editor.mode";
 const imagePreview = "focus-editor.image-preview";
 const imageFormats = new Map([
   ["image/png", "png"], ["image/jpeg", "jpg"], ["image/gif", "gif"],
@@ -43,6 +44,16 @@ export function rememberedEditor(space) {
 export function rememberEditor(space, terminal) {
   if (rememberedEditor(space) !== terminal) {
     setShared(editorVisibility, { ...shared(editorVisibility), [space.id]: terminal });
+  }
+}
+
+export function rememberedMode(space) {
+  return shared(editorMode)?.[space.id];
+}
+
+export function rememberMode(space, mode) {
+  if (rememberedMode(space) !== mode) {
+    setShared(editorMode, { ...shared(editorMode), [space.id]: mode });
   }
 }
 
@@ -251,21 +262,22 @@ export function mount(terminal) {
   return task;
 }
 
-export async function reveal(space, editor, preview = false) {
+export async function reveal(space, editor, mode = rememberedMode(space) ?? editorSource) {
   if (shared("layout") !== "focus") return;
   rememberEditor(space, editor.address);
+  rememberMode(space, mode);
   if (activeSpace()?.id !== space.id) return;
   if (previewImageFor(space)) requestPreview();
   await mount(editor.address);
   if (activeSpace()?.id !== space.id) return;
-  if (preview) {
+  if (mode === editorPreview) {
     requestPreview();
     run("layout.select", { stack: editorStack, child: editorPreview });
   }
   if (findNode(layout(), editorSource)?.content?.terminal === editor.address && !editorVisible()) {
     run("layout.show", { id: editorPanel });
   }
-  if (!preview) run("focus-editor.focus-source");
+  if (mode === editorSource) run("focus-editor.focus-source");
 }
 
 export async function toggle() {
@@ -296,7 +308,7 @@ export function openFile(space, file, { line, column, cwd, preview } = {}) {
   return 1
 end`;
     await rpc(space, editor, `luaeval('(${open.replaceAll("'", "''")})(_A)', ${vimData([file, line || 0, Math.max(0, (column || 1) - 1)])})`);
-    await reveal(space, editor, preview && previewKind(file));
+    await reveal(space, editor, preview && previewKind(file) ? editorPreview : editorSource);
   });
   opening.set(space.id, task);
   return task.finally(() => { if (opening.get(space.id) === task) opening.delete(space.id); });

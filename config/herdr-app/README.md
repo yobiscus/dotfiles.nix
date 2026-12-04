@@ -129,8 +129,9 @@ herdr-app check ~/.dotfiles/config/herdr-app/mods/focus
 Focus opens one Neovim per space in a resizable right-hand panel. The editor
 is shared by the space's tabs and runs on the core that owns the space. A new
 editor starts in the directory of the terminal or Files view that opened it.
-Each space remembers whether its editor is shown. Hiding it keeps its buffers
-and unsaved edits. Quitting with `:qa` closes the panel. Closing the space
+Each space remembers whether its editor is shown and whether it displays
+Source or Preview. Hiding it keeps its buffers and unsaved edits. Quitting
+with `:qa` closes the panel. Closing the space
 quits the editor as soon as its buffers are saved. If edits are pending, Herdr
 shows a notice that opens the editor so you can save or discard them. Click
 the red count beside **Neovim** or choose **Recover Neovim editors** from the

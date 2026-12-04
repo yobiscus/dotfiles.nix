@@ -4,7 +4,7 @@ import { checking, closeOverlay, focused, hc, layout, nextCommand, panes, props,
 import {
   activeSpace, context, currentSpace, editorFor, editorPanel, editorPreview, editorSource, editorStack,
   editorVisible, findNode, hide, mount, openFile, previewImageFor, reconcileEditors, rememberedEditor, rememberEditor,
-  report, requestPreview, resolveFile, show, toggle,
+  rememberedMode, rememberMode, report, requestPreview, resolveFile, show, toggle,
 } from "./editor.js";
 import { Picker, togglePicker } from "./picker.js";
 import { Preview } from "./preview.js";
@@ -59,17 +59,18 @@ export default class SpaceEditor extends View {
     if (command === "hide") return hide();
     if (command === "left" || command === "right" || command.startsWith("arrow-")) return this.navigate(command);
     if (command === "pick") return togglePicker(context());
-    if (command === "focus-source") {
-      this.focusSpace = activeSpace()?.id;
+    if (command === "focus-source" || command === "preview") {
+      const space = activeSpace();
+      if (!space) return;
+      const source = command === "focus-source";
+      rememberMode(space, source ? editorSource : editorPreview);
+      this.focusSpace = source ? space.id : undefined;
+      if (!source) requestPreview();
       return this.sync(cx);
     }
     if (command.startsWith("open:")) {
       const at = JSON.parse(command.slice(5)), space = currentSpace(at.space);
       if (!space || space.machine !== at.machine) return;
-      if (at.preview === true && activeSpace()?.id === space.id) {
-        this.space = space.id;
-        this.focusSpace = undefined;
-      }
       const file = await resolveFile(space, at.file, at.cwd);
       if (!file) throw new Error("This file is no longer available");
       return openFile(space, file, { cwd: at.cwd, preview: at.preview === true });
@@ -107,13 +108,14 @@ export default class SpaceEditor extends View {
     const visible = editorVisible(tree), focus = focused();
     if (focus?.pane && focus.tab) this.lastPane.set(focus.tab, focus.pane);
     if (!stack) return;
-    // Migrate the shown editor once for installations with a global toggle.
-    if (space && !image && !this.space && rememberedEditor(space) === undefined && visible && address
-      && source?.content?.terminal === address) rememberEditor(space, address);
-    if (this.space && this.space !== space?.id) {
-      if (this.focusSpace !== space?.id) this.focusSpace = undefined;
-      if (!image && source && stack.active !== editorSource) run("layout.select", { stack: editorStack, child: editorSource });
+    // Keep the already mounted editor's settings when upgrading.
+    if (space && !image && !this.space && visible && address && source?.content?.terminal === address) {
+      if (rememberedEditor(space) === undefined) rememberEditor(space, address);
+      if (rememberedMode(space) === undefined) {
+        rememberMode(space, stack.active === editorPreview ? editorPreview : editorSource);
+      }
     }
+    if (this.focusSpace !== space?.id) this.focusSpace = undefined;
     this.space = space?.id;
     if (image) {
       this.focusSpace = undefined;
@@ -139,15 +141,17 @@ export default class SpaceEditor extends View {
       });
       return;
     }
+    const mode = rememberedMode(space) ?? editorSource;
+    if (mode === editorPreview) this.focusSpace = undefined;
+    if (stack.active !== mode) {
+      run("layout.select", { stack: editorStack, child: mode });
+      return;
+    }
     if (!visible) {
       run("layout.show", { id: editorPanel });
       return;
     }
     if (this.focusSpace === space.id) {
-      if (stack.active !== editorSource) {
-        run("layout.select", { stack: editorStack, child: editorSource });
-        return;
-      }
       this.focusSpace = undefined;
       run("pane.focus", { terminal: address });
     }
@@ -173,10 +177,7 @@ export default class SpaceEditor extends View {
         .when(Boolean(editor), row => row.child(button("focus-editor-swap", image ? "Neovim" : source ? "Preview" : "Source", (_event, cx) => {
           cx.stop_propagation();
           if (image) run("focus-editor.toggle");
-          else if (source) {
-            requestPreview();
-            run("layout.select", { stack: editorStack, child: editorPreview });
-          } else run("focus-editor.focus-source");
+          else run(source ? "focus-editor.preview" : "focus-editor.focus-source");
         })))
         .child(button("focus-editor-hide", svg("mods/pane/close.svg").size(14), (_event, cx) => {
           cx.stop_propagation();

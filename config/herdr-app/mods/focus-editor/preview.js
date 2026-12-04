@@ -59,6 +59,7 @@ export class Preview {
     if (!target && !editor) return;
     const request = shared(previewRequest);
     this.request = request;
+    this.space = space.id;
     this.busy = true;
     cx.spawn(async cx => {
       try {
@@ -94,10 +95,10 @@ export class Preview {
   }
 
   render(t, cx) {
-    const request = shared(previewRequest);
-    if (request !== this.request) this.refresh(cx);
+    const request = shared(previewRequest), space = activeSpace()?.id;
+    if (request !== this.request || space !== this.space) this.refresh(cx);
     const data = this.data;
-    if (data?.request !== request || data?.space !== activeSpace()?.id) return div().p(12).text_color(t.muted).child("Loading preview…");
+    if (!data || data.request !== request || data.space !== space) return div().p(12).text_color(t.muted).child("Loading preview…");
     if (data?.error) return div().p(12).text_color(t.muted).child(data.error);
     if (data.image) return div().size_full().min_h(0).p(10).child(image(data.image).size_full());
     return TextView.markdown("focus-preview-markdown", data.text).raw_html(false).selectable(true)
