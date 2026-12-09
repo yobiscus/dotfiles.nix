@@ -4,13 +4,14 @@
   "selection": "#e5c18a",
   "cursor": "#ece1d3",
   "ansi": [
-    "#4c4c4c", "#ffb4ab", "#a1cdff", "#ffdeac",
+    "#4c4c4c", "#ffb4ab", "#86ad80", "#ffdeac",
     "#ffbe4a", "#ac8aac", "#8aacab", "#f0f0f0",
     "#9d8f7b", "#c49ea0", "#9ec49f", "#c4c19e",
     "#a39ec4", "#c49ec4", "#9ec3c4", "#e7e7e7"
   ],
   "colors": {
     "canvas": "#18130b33",
+    "backdrop_tertiary": "#a1cdff",
     "chrome": "#201b13e6",
     "surface": "#241f17eb",
     "raised": "#18130ba6",

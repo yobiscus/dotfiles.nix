@@ -32,9 +32,9 @@ def png_chunk(kind, payload):
 
 def palette_ramp(theme):
     base = bytes.fromhex(theme["background"].lstrip("#"))
-    secondary = bytes.fromhex(theme["ansi"][2].lstrip("#"))
+    tertiary = bytes.fromhex(theme["colors"].get("backdrop_tertiary", theme["ansi"][2]).lstrip("#"))
     primary = bytes.fromhex(theme["ansi"][4].lstrip("#"))
-    midpoint = [a * 0.91 + b * 0.09 for a, b in zip(base, secondary)]
+    midpoint = [a * 0.91 + b * 0.09 for a, b in zip(base, tertiary)]
     highlight = [a * 0.77 + b * 0.23 for a, b in zip(base, primary)]
     return bytes(
         round(start + (end - start) * step / 128)
